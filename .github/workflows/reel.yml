@@ -1,0 +1,96 @@
+name: Reel calendario
+
+# Genera el Reel de los calendarios y lo publica por la API de Instagram.
+# Sin escribir SI es un ensayo: lo hace todo menos publicar.
+on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: "Escribe SI para publicarlo. Vacio = ensayo, no publica nada"
+        required: false
+        default: ""
+  push:
+    branches: [fase-2027]   # ensayo automatico mientras vive en la rama
+
+permissions:
+  contents: write
+
+concurrency:
+  group: autogoal-reel
+  cancel-in-progress: false
+
+env:
+  PYTHONUNBUFFERED: "1"   # el registro sale en orden
+
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Descargar el codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependencias
+        run: pip install requests python-dotenv Pillow numpy imageio imageio-ffmpeg
+
+      - name: Crear archivo .env desde los secrets
+        run: |
+          echo "FOOTBALL_DATA_TOKEN=${{ secrets.FOOTBALL_DATA_TOKEN }}" >> .env
+          echo "PAGE_ACCESS_TOKEN=${{ secrets.PAGE_ACCESS_TOKEN }}" >> .env
+          echo "INSTAGRAM_ACCOUNT_ID=${{ secrets.INSTAGRAM_ACCOUNT_ID }}" >> .env
+          echo "IMGBB_API_KEY=${{ secrets.IMGBB_API_KEY }}" >> .env
+
+      - name: Generar el Reel
+        run: python reel_calendario.py
+
+      - name: Guardar una copia para revisarlo
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-calendario
+          path: videos_generados/reel_calendario.*
+          retention-days: 30
+
+      # Instagram recoge el video de una direccion publica. La rama reel-video solo
+      # guarda el ultimo: se sobrescribe cada vez y no engorda el repo.
+      - name: Dejar el video donde Instagram pueda recogerlo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          D="$(mktemp -d)"
+          cp videos_generados/reel_calendario.mp4 "$D/reel.mp4"
+          cd "$D"
+          git init -q -b reel-video
+          git config user.name "autogoal-bot"
+          git config user.email "bot@autogoal.es"
+          git add reel.mp4
+          git commit -qm "Video del Reel, para que Instagram lo recoja"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" reel-video
+          URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/$(git rev-parse HEAD)/reel.mp4"
+          curl -sSf --retry 6 --retry-all-errors -o /dev/null "$URL"
+          echo "URL_VIDEO=$URL" >> "$GITHUB_ENV"
+
+      - name: Pasarselo a Instagram (ensayo salvo que se pida publicar)
+        env:
+          PUBLICAR: ${{ github.event_name == 'workflow_dispatch' && inputs.publicar || '' }}
+        run: |
+          MARCA="$(cat videos_generados/reel_calendario.marca)"
+          if [ "$PUBLICAR" = "SI" ]; then EXTRA="--publicar"; else EXTRA=""; fi
+          python publicar_reel.py "$URL_VIDEO" \
+            --pie videos_generados/reel_calendario.txt --marca "$MARCA" $EXTRA
+
+      - name: Anotar lo publicado en el repo
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publicar == 'SI' }}
+        run: |
+          [ -f reels.json ] || exit 0
+          git config user.name "autogoal-bot"
+          git config user.email "bot@autogoal.es"
+          git add reels.json
+          git diff --staged --quiet && exit 0
+          git commit -m "Registrar Reel publicado [skip ci]"
+          git pull --rebase --autostash
+          git push
