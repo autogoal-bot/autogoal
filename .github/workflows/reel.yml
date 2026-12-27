@@ -14,7 +14,6 @@ on:
 
 permissions:
   contents: write
-  actions: write   # TEMPORAL, para probar el relevo
 
 concurrency:
   group: autogoal-reel
@@ -95,12 +94,3 @@ jobs:
           git commit -m "Registrar Reel publicado [skip ci]"
           git pull --rebase --autostash
           git push
-
-      # TEMPORAL: prueba las dos piezas del relevo del bot con un flujo inofensivo.
-      - name: Probar el relevo
-        if: ${{ !cancelled() && github.event_name == 'push' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          echo "RELEVO hay_futbol dice: $(python hay_futbol.py)"
-          gh workflow run check.yml --ref main && echo "RELEVO lanzado check.yml"
