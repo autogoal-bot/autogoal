@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # TEMPORAL, para probar el relevo
 
 concurrency:
   group: autogoal-reel
@@ -55,106 +56,33 @@ jobs:
           path: videos_generados/reel_calendario.*
           retention-days: 30
 
-      - name: Subirlo a Instagram (ensayo salvo que se pida publicar)
-        env:
-          PUBLICAR: ${{ github.event_name == 'workflow_dispatch' && inputs.publicar || '' }}
-        run: |
-          MARCA="$(cat videos_generados/reel_calendario.marca)"
-          if [ "$PUBLICAR" = "SI" ]; then EXTRA="--publicar"; else EXTRA=""; fi
-          python publicar_reel.py videos_generados/reel_calendario.mp4 \
-            --pie videos_generados/reel_calendario.txt --marca "$MARCA" $EXTRA
-
-      # TEMPORAL: si el ensayo falla, distingue si es por nuestro video o por el metodo.
-      # Solo crea contenedores sin publicar, que caducan solos.
-      - name: Diagnostico de la subida
-        if: ${{ failure() && github.event_name == 'push' }}
+      # Instagram recoge el video de una direccion publica. La rama reel-video solo
+      # guarda el ultimo: se sobrescribe cada vez y no engorda el repo.
+      - name: Dejar el video donde Instagram pueda recogerlo
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           D="$(mktemp -d)"
           cp videos_generados/reel_calendario.mp4 "$D/reel.mp4"
-          (
-            cd "$D"
-            git init -q -b reel-video
-            git config user.name "autogoal-bot"
-            git config user.email "bot@autogoal.es"
-            git add reel.mp4
-            git commit -qm "Video del Reel, para que Instagram lo recoja"
-            git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" reel-video
-            git rev-parse HEAD > sha.txt
-          )
-          export URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/$(cat "$D/sha.txt")/reel.mp4"
-          python - <<'PY'
-          import os, subprocess, time, requests, imageio_ffmpeg
-          from pathlib import Path
-          import publicar_reel as p
+          cd "$D"
+          git init -q -b reel-video
+          git config user.name "autogoal-bot"
+          git config user.email "bot@autogoal.es"
+          git add reel.mp4
+          git commit -qm "Video del Reel, para que Instagram lo recoja"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" reel-video
+          URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/$(git rev-parse HEAD)/reel.mp4"
+          curl -sSf --retry 6 --retry-all-errors -o /dev/null "$URL"
+          echo "URL_VIDEO=$URL" >> "$GITHUB_ENV"
 
-          tk, url = p.PAGE_ACCESS_TOKEN, os.environ["URL"]
-          nuestro, control = "videos_generados/reel_calendario.mp4", "control.mp4"
-          subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error",
-              "-f", "lavfi", "-i", "testsrc2=s=1080x1920:r=30:d=6",
-              "-f", "lavfi", "-i", "sine=440:r=48000:d=6",
-              "-c:v", "libx264", "-pix_fmt", "yuv420p", "-bf", "0", "-g", "60",
-              "-c:a", "aac", "-b:a", "128k", "-ac", "2", "-shortest",
-              "-use_editlist", "0", "-movflags", "+faststart", control], check=True)
-
-          def contenedor(v, **datos):
-              r = requests.post(f"https://graph.facebook.com/{v}/{p.INSTAGRAM_ACCOUNT_ID}/media",
-                                data={"media_type": "REELS", **datos, "access_token": tk}, timeout=60)
-              d = r.json()
-              if "id" not in d:
-                  raise RuntimeError(f"contenedor HTTP {r.status_code} {r.text[:300]}")
-              return d
-
-          def estado(v, cid, segundos):
-              fin = time.time() + segundos
-              while True:
-                  e = requests.get(f"https://graph.facebook.com/{v}/{cid}", timeout=60,
-                      params={"fields": "status_code,status", "access_token": tk}).json()
-                  if e.get("status_code") != "IN_PROGRESS" or time.time() > fin:
-                      return p._limpio(e)[:300]
-                  time.sleep(8)
-
-          def directa(nombre, video, v="v25.0", tipo=None, **extra):
-              try:
-                  d = contenedor(v, upload_type="resumable", **extra)
-                  datos = Path(video).read_bytes()
-                  cab = {"Authorization": f"OAuth {tk}", "offset": "0", "file_size": str(len(datos))}
-                  if tipo:
-                      cab["Content-Type"] = tipo
-                  time.sleep(4)
-                  r = requests.post(d["uri"], data=datos, headers=cab, timeout=300)
-                  print(nombre, "| uri", d["uri"].split("/")[2:5], "| subida", r.status_code,
-                        p._limpio(r.text)[:160], "| estado", estado(v, d["id"], 6))
-              except Exception as ex:
-                  print(nombre, "| excepcion", p._limpio(ex)[:300])
-
-          def recogida(nombre, v="v25.0"):
-              try:
-                  d = contenedor(v, video_url=url, caption="ensayo", thumb_offset=1000)
-                  print(nombre, "| estado", estado(v, d["id"], 240))
-              except Exception as ex:
-                  print(nombre, "| excepcion", p._limpio(ex)[:300])
-
-          def cabecera_url(nombre, v="v25.0"):
-              try:
-                  d = contenedor(v, upload_type="resumable")
-                  r = requests.post(d["uri"], timeout=300,
-                                    headers={"Authorization": f"OAuth {tk}", "file_url": url})
-                  print(nombre, "| subida", r.status_code, p._limpio(r.text)[:160],
-                        "| estado", estado(v, d["id"], 60))
-              except Exception as ex:
-                  print(nombre, "| excepcion", p._limpio(ex)[:300])
-
-          c = requests.get(url, timeout=60)
-          print("Z direccion publica:", c.status_code, c.headers.get("content-type"), len(c.content))
-          recogida("H nuestro, Instagram lo recoge de la direccion")
-          directa("A control simple", control)
-          directa("B control, tipo como curl", control, tipo="application/x-www-form-urlencoded")
-          directa("D control, v27.0", control, v="v27.0")
-          directa("E nuestro, contenedor minimo", nuestro)
-          cabecera_url("J nuestro, cabecera file_url")
-          PY
+      - name: Pasarselo a Instagram (ensayo salvo que se pida publicar)
+        env:
+          PUBLICAR: ${{ github.event_name == 'workflow_dispatch' && inputs.publicar || '' }}
+        run: |
+          MARCA="$(cat videos_generados/reel_calendario.marca)"
+          if [ "$PUBLICAR" = "SI" ]; then EXTRA="--publicar"; else EXTRA=""; fi
+          python publicar_reel.py "$URL_VIDEO" \
+            --pie videos_generados/reel_calendario.txt --marca "$MARCA" $EXTRA
 
       - name: Anotar lo publicado en el repo
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.publicar == 'SI' }}
@@ -167,3 +95,12 @@ jobs:
           git commit -m "Registrar Reel publicado [skip ci]"
           git pull --rebase --autostash
           git push
+
+      # TEMPORAL: prueba las dos piezas del relevo del bot con un flujo inofensivo.
+      - name: Probar el relevo
+        if: ${{ !cancelled() && github.event_name == 'push' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "RELEVO hay_futbol dice: $(python hay_futbol.py)"
+          gh workflow run check.yml --ref main && echo "RELEVO lanzado check.yml"
