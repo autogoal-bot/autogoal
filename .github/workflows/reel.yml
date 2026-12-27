@@ -1,0 +1,74 @@
+name: Reel calendario
+
+# Genera el Reel de los calendarios y lo publica por la API de Instagram.
+# Sin escribir SI es un ensayo: lo hace todo menos publicar.
+on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: "Escribe SI para publicarlo. Vacio = ensayo, no publica nada"
+        required: false
+        default: ""
+  push:
+    branches: [fase-2027]   # ensayo automatico mientras vive en la rama
+
+permissions:
+  contents: write
+
+concurrency:
+  group: autogoal-reel
+  cancel-in-progress: false
+
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Descargar el codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependencias
+        run: pip install requests python-dotenv Pillow numpy imageio imageio-ffmpeg
+
+      - name: Crear archivo .env desde los secrets
+        run: |
+          echo "FOOTBALL_DATA_TOKEN=${{ secrets.FOOTBALL_DATA_TOKEN }}" >> .env
+          echo "PAGE_ACCESS_TOKEN=${{ secrets.PAGE_ACCESS_TOKEN }}" >> .env
+          echo "INSTAGRAM_ACCOUNT_ID=${{ secrets.INSTAGRAM_ACCOUNT_ID }}" >> .env
+          echo "IMGBB_API_KEY=${{ secrets.IMGBB_API_KEY }}" >> .env
+
+      - name: Generar el Reel
+        run: python reel_calendario.py
+
+      - name: Guardar una copia para revisarlo
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-calendario
+          path: videos_generados/reel_calendario.*
+          retention-days: 30
+
+      - name: Subirlo a Instagram (ensayo salvo que se pida publicar)
+        env:
+          PUBLICAR: ${{ github.event_name == 'workflow_dispatch' && inputs.publicar || '' }}
+        run: |
+          MARCA="$(cat videos_generados/reel_calendario.marca)"
+          if [ "$PUBLICAR" = "SI" ]; then EXTRA="--publicar"; else EXTRA=""; fi
+          python publicar_reel.py videos_generados/reel_calendario.mp4 \
+            --pie videos_generados/reel_calendario.txt --marca "$MARCA" $EXTRA
+
+      - name: Anotar lo publicado en el repo
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publicar == 'SI' }}
+        run: |
+          [ -f reels.json ] || exit 0
+          git config user.name "autogoal-bot"
+          git config user.email "bot@autogoal.es"
+          git add reels.json
+          git diff --staged --quiet && exit 0
+          git commit -m "Registrar Reel publicado [skip ci]"
+          git pull --rebase --autostash
+          git push

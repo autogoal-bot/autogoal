@@ -2,10 +2,11 @@
 
 on:
   schedule:
-    # Cada 30 min, pero GitHub solo dispara 6-7 al dia (medido sept 2026).
-    # Cada ejecucion vive 5h30 con polling cada 2 min y la siguiente
-    # espera en cola, asi que los runs se encadenan.
-    - cron: "*/30 * * * *"
+    # Solo es el arranque de respaldo: GitHub se salta la mayoria (2-3 al dia
+    # en dic 2026, hasta 26 h entre dos). Lo que mantiene el bot despierto es
+    # el ultimo paso: cada tanda lanza la siguiente si hay futbol cerca.
+    # Fuera del minuto 0 y 30, que es cuando GitHub va mas cargado.
+    - cron: "13,43 * * * *"
   workflow_dispatch:  # Permite ejecutar manualmente desde GitHub
 
 # Permiso para que el workflow pueda escribir (commit/push) en el repo
@@ -19,6 +20,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: write   # para que una tanda pueda lanzar la siguiente
 
 jobs:
   publicar-resultados:
@@ -60,4 +62,20 @@ jobs:
             git commit -m "Actualizar registro de publicados [skip ci]"
             git pull --rebase --autostash
             git push
+          fi
+
+      # Relevo. Si se cancela a mano, la cadena se corta: es la forma de pararlo.
+      # Tras un fallo espera 10 min, para no insistir en bucle contra una API caida.
+      - name: Lanzar la siguiente tanda si hay futbol cerca
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULTADO: ${{ job.status }}
+        run: |
+          if [ "$(python hay_futbol.py)" = "si" ]; then
+            if [ "$RESULTADO" != "success" ]; then sleep 600; fi
+            gh workflow run bot.yml --ref main
+            echo "Siguiente tanda en cola."
+          else
+            echo "Sin partidos cerca: el bot descansa hasta el proximo cron."
           fi
