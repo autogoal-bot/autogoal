@@ -1,0 +1,78 @@
+"""
+Decide si toca publicar un Reel ahora, y cual. Lo llama reel.yml varias veces al dia.
+
+  en_juego    una vez por jornada: desde las 16:00 de la vispera hasta dos horas
+              antes del primer partido.
+  calendario  una vez cada cinco jornadas, entre semana.
+
+Solo entre las 10:00 y las 22:30 de Madrid. Escribe una palabra: el formato o
+'nada'. Ante cualquier duda, 'nada': un Reel de menos no pasa nada, uno con
+cuentas mal si. El motivo va por la salida de errores, para verlo en el registro.
+"""
+
+import json
+import sys
+from datetime import datetime, time, timedelta, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from en_juego import Jornada, JornadaRara, comprobar
+from reel_en_juego import historias, marca
+
+MADRID = ZoneInfo("Europe/Madrid")
+ABRE, CIERRA = time(10, 0), time(22, 30)
+ESTRENO = time(16, 0)                           # de la vispera de la jornada
+CALENDARIO_DESDE, CALENDARIO_CADA = 18, 5       # J18, J23, J28...
+DESCANSO = timedelta(hours=14)                  # tras acabar la jornada anterior
+
+
+def toca(tabla, partidos, publicados, ahora):
+    """(formato o 'nada', motivo)."""
+    local = ahora.astimezone(MADRID)
+    if not ABRE <= local.time() <= CIERRA:
+        return "nada", f"fuera de horario ({local:%H:%M})"
+    try:
+        comprobar(tabla, partidos)
+        jo = Jornada(tabla, partidos, ahora)
+    except JornadaRara as e:
+        return "nada", str(e)
+
+    inicio = jo.inicio.astimezone(MADRID)
+    vispera = datetime.combine(inicio.date() - timedelta(days=1), ESTRENO, MADRID)
+    if local >= vispera:
+        if marca(jo) in publicados:
+            return "nada", f"el de la jornada {jo.numero} ya esta publicado"
+        if local > inicio - timedelta(hours=2):
+            return "nada", f"la jornada {jo.numero} empieza en menos de dos horas"
+        if not historias(jo):
+            return "nada", f"en la jornada {jo.numero} no hay peleas abiertas"
+        return "en_juego", f"jornada {jo.numero}, empieza el {inicio:%d/%m a las %H:%M}"
+
+    n = jo.numero
+    if (n - CALENDARIO_DESDE) % CALENDARIO_CADA == 0:
+        if f"Jornadas {n} a {n + 4}" in publicados:
+            return "nada", f"el calendario de la {n} a la {n + 4} ya esta publicado"
+        ultimo = max((m["utcDate"] for m in partidos if m["status"] == "FINISHED"), default=None)
+        if ultimo:
+            fin = datetime.fromisoformat(ultimo.replace("Z", "+00:00")) + timedelta(hours=2)
+            if ahora - fin < DESCANSO:
+                return "nada", "la jornada acaba de terminar"
+        return "calendario", f"jornadas {n} a {n + 4}"
+    return "nada", f"el de la jornada {n} sale a partir del {vispera:%d/%m a las %H:%M}"
+
+
+def main():
+    try:
+        from reel_calendario import cargar_datos
+        registro = Path("reels.json")
+        publicados = set(json.loads(registro.read_text(encoding="utf-8-sig"))) \
+            if registro.exists() else set()
+        formato, motivo = toca(*cargar_datos(), publicados, datetime.now(timezone.utc))
+    except Exception as e:
+        formato, motivo = "nada", f"no se pudo decidir: {type(e).__name__}"
+    print(motivo, file=sys.stderr)
+    print(formato)
+
+
+if __name__ == "__main__":
+    main()

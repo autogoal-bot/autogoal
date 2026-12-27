@@ -1,16 +1,25 @@
-name: Reel calendario
+name: Reels
 
-# Genera el Reel de los calendarios y lo publica por la API de Instagram.
-# Sin escribir SI es un ensayo: lo hace todo menos publicar.
+# Genera los Reels y los publica por la API de Instagram.
+#   Solo:    cada hora, o cuando avisa el bot, programa.py decide si toca alguno.
+#   A mano:  eliges formato. Sin escribir SI es un ensayo, no publica nada.
+#   En rama: al subir cambios a una rama de trabajo hace un ensayo.
 on:
+  schedule:
+    - cron: "27 * * * *"   # GitHub se salta muchas: por eso tambien avisa el bot
   workflow_dispatch:
     inputs:
+      formato:
+        description: "Que Reel (auto = el que toque hoy, si toca)"
+        type: choice
+        options: [auto, en_juego, calendario]
+        default: auto
       publicar:
         description: "Escribe SI para publicarlo. Vacio = ensayo, no publica nada"
         required: false
         default: ""
   push:
-    branches: [fase-2027]   # ensayo automatico mientras vive en la rama
+    branches-ignore: [main, reel-video]
 
 permissions:
   contents: write
@@ -29,6 +38,8 @@ jobs:
     steps:
       - name: Descargar el codigo
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # lo ultimo de la rama, no lo que habia al ponerse en cola
 
       - name: Configurar Python
         uses: actions/setup-python@v5
@@ -36,7 +47,7 @@ jobs:
           python-version: "3.11"
 
       - name: Instalar dependencias
-        run: pip install requests python-dotenv Pillow numpy imageio imageio-ffmpeg
+        run: pip install -q requests python-dotenv Pillow numpy imageio imageio-ffmpeg
 
       - name: Crear archivo .env desde los secrets
         run: |
@@ -45,24 +56,51 @@ jobs:
           echo "INSTAGRAM_ACCOUNT_ID=${{ secrets.INSTAGRAM_ACCOUNT_ID }}" >> .env
           echo "IMGBB_API_KEY=${{ secrets.IMGBB_API_KEY }}" >> .env
 
+      - name: Decidir que toca
+        id: decide
+        env:
+          EVENTO: ${{ github.event_name }}
+          FORMATO: ${{ inputs.formato || 'auto' }}
+          PUBLICAR: ${{ inputs.publicar }}
+        run: |
+          TOCA="$(python programa.py)"
+          echo "programa.py dice: $TOCA"
+          case "$EVENTO" in
+            schedule) PUBLICAR=SI ;;
+            push)     FORMATO=en_juego; PUBLICAR= ;;
+          esac
+          if [ "$FORMATO" = "auto" ]; then FORMATO="$TOCA"; fi
+          if [ "$PUBLICAR" != "SI" ]; then PUBLICAR=no; fi
+          echo "Formato: $FORMATO. Publicar: $PUBLICAR."
+          echo "formato=$FORMATO" >> "$GITHUB_OUTPUT"
+          echo "publicar=$PUBLICAR" >> "$GITHUB_OUTPUT"
+
       - name: Generar el Reel
-        run: python reel_calendario.py
+        if: steps.decide.outputs.formato != 'nada'
+        env:
+          F: ${{ steps.decide.outputs.formato }}
+        run: |
+          python "reel_$F.py"
+          cd videos_generados
+          for x in mp4 txt marca; do mv "reel_$F.$x" "reel.$x"; done
 
       - name: Guardar una copia para revisarlo
+        if: steps.decide.outputs.formato != 'nada'
         uses: actions/upload-artifact@v4
         with:
-          name: reel-calendario
-          path: videos_generados/reel_calendario.*
+          name: reel-${{ steps.decide.outputs.formato }}
+          path: videos_generados/reel.*
           retention-days: 30
 
       # Instagram recoge el video de una direccion publica. La rama reel-video solo
       # guarda el ultimo: se sobrescribe cada vez y no engorda el repo.
       - name: Dejar el video donde Instagram pueda recogerlo
+        if: steps.decide.outputs.formato != 'nada'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           D="$(mktemp -d)"
-          cp videos_generados/reel_calendario.mp4 "$D/reel.mp4"
+          cp videos_generados/reel.mp4 "$D/reel.mp4"
           cd "$D"
           git init -q -b reel-video
           git config user.name "autogoal-bot"
@@ -74,17 +112,18 @@ jobs:
           curl -sSf --retry 6 --retry-all-errors -o /dev/null "$URL"
           echo "URL_VIDEO=$URL" >> "$GITHUB_ENV"
 
-      - name: Pasarselo a Instagram (ensayo salvo que se pida publicar)
+      - name: Pasarselo a Instagram (ensayo salvo que toque publicar)
+        if: steps.decide.outputs.formato != 'nada'
         env:
-          PUBLICAR: ${{ github.event_name == 'workflow_dispatch' && inputs.publicar || '' }}
+          PUBLICAR: ${{ steps.decide.outputs.publicar }}
         run: |
-          MARCA="$(cat videos_generados/reel_calendario.marca)"
+          MARCA="$(cat videos_generados/reel.marca)"
           if [ "$PUBLICAR" = "SI" ]; then EXTRA="--publicar"; else EXTRA=""; fi
           python publicar_reel.py "$URL_VIDEO" \
-            --pie videos_generados/reel_calendario.txt --marca "$MARCA" $EXTRA
+            --pie videos_generados/reel.txt --marca "$MARCA" $EXTRA
 
       - name: Anotar lo publicado en el repo
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publicar == 'SI' }}
+        if: steps.decide.outputs.formato != 'nada' && steps.decide.outputs.publicar == 'SI'
         run: |
           [ -f reels.json ] || exit 0
           git config user.name "autogoal-bot"

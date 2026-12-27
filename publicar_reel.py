@@ -146,6 +146,8 @@ def main():
     previo = ya_publicado(a.marca)
     if previo:
         print(f"Ya publicado ({previo}). No se repite.")
+        if a.publicar and a.marca not in _registro():
+            anotar(a.marca, previo)     # salio, pero el registro no llego a guardarse
         return
 
     contenedor = preparar(a.url, pie)

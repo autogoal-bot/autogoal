@@ -76,6 +76,8 @@ jobs:
             if [ "$RESULTADO" != "success" ]; then sleep 600; fi
             gh workflow run bot.yml --ref main
             echo "Siguiente tanda en cola."
+            # De paso avisa a los Reels: el cron de GitHub no es de fiar.
+            gh workflow run reel.yml --ref main -f formato=auto -f publicar=SI || echo "Los Reels no han respondido."
           else
             echo "Sin partidos cerca: el bot descansa hasta el proximo cron."
           fi

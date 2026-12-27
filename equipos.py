@@ -48,3 +48,50 @@ def get_equipo(nombre):
         "texto": "#FFFFFF",
         "hashtag": "".join(c for c in nombre if c.isalnum()),
     }
+
+# Como los llama la gente, con su articulo. Osasuna va sin articulo.
+POPULAR = {
+    "Real Madrid CF": ("el", "Madrid"),
+    "FC Barcelona": ("el", "Barça"),
+    "Club Atletico de Madrid": ("el", "Atlético"),
+    "Athletic Club": ("el", "Athletic"),
+    "Real Sociedad de Futbol": ("la", "Real Sociedad"),
+    "Real Betis Balompie": ("el", "Betis"),
+    "Villarreal CF": ("el", "Villarreal"),
+    "Sevilla FC": ("el", "Sevilla"),
+    "Valencia CF": ("el", "Valencia"),
+    "Getafe CF": ("el", "Getafe"),
+    "RC Celta de Vigo": ("el", "Celta"),
+    "CA Osasuna": ("", "Osasuna"),
+    "Rayo Vallecano de Madrid": ("el", "Rayo"),
+    "Deportivo Alaves": ("el", "Alavés"),
+    "RCD Espanyol de Barcelona": ("el", "Espanyol"),
+    "Elche CF": ("el", "Elche"),
+    "Levante UD": ("el", "Levante"),
+    "Malaga CF": ("el", "Málaga"),
+    "RC Deportivo La Coruna": ("el", "Dépor"),
+    "Real Racing Club de Santander": ("el", "Racing"),
+}
+
+
+def popular(nombre):
+    """('el', 'Betis') para 'Real Betis Balompié'. Si no esta, el nombre tal cual."""
+    import unicodedata
+    limpio = "".join(c for c in unicodedata.normalize("NFD", nombre)
+                     if unicodedata.category(c) != "Mn").lower()
+    for clave, valor in POPULAR.items():
+        if clave.lower() == limpio:
+            return valor
+    return ("el", nombre)
+
+
+def con_articulo(nombre):
+    """'el Betis', 'la Real Sociedad', 'Osasuna'."""
+    articulo, corto = popular(nombre)
+    return f"{articulo} {corto}".strip()
+
+
+def de_equipo(nombre):
+    """'del Betis', 'de la Real Sociedad', 'de Osasuna'."""
+    articulo, corto = popular(nombre)
+    return f"del {corto}" if articulo == "el" else f"de {articulo} {corto}".replace("  ", " ")
