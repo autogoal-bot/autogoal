@@ -520,8 +520,11 @@ def generar(equipos, ruta=None, con_sonido=True):
            "-s", f"{ANCHO}x{ALTO}", "-r", str(FPS), "-i", "-"]
     if con_sonido:
         cmd += ["-i", str(wav), "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-shortest"]
+    # Meta exige MP4 sin "edit lists" y ffmpeg las mete por defecto: de ahi -bf 0 y
+    # -use_editlist 0.
     cmd += ["-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p", "-crf", "18",
-            "-preset", "medium", "-g", "60", "-movflags", "+faststart", str(ruta)]
+            "-preset", "medium", "-g", "60", "-bf", "0", "-use_editlist", "0",
+            "-movflags", "+faststart", str(ruta)]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     for i in range(int(T_FIN * FPS)):
         p.stdin.write(_frame(s, equipos, i / FPS).tobytes())

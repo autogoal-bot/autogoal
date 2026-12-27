@@ -34,6 +34,7 @@ SUBIDA = "https://rupload.facebook.com/ig-api-upload/v25.0"
 REGISTRO = Path("reels.json")
 ESPERA_MAX_SEG = 360
 ESPERA_PASO_SEG = 10
+INTENTOS = 3            # Meta falla a veces al recibir y pide repetir con otro contenedor
 PORTADA_MS = 1000   # fotograma de la pregunta: es lo que se ve en el perfil
 
 
@@ -89,6 +90,24 @@ def esperar(contenedor):
         time.sleep(ESPERA_PASO_SEG)
 
 
+def preparar(pie, video):
+    """Deja el video subido y procesado, listo para publicar. Devuelve el contenedor."""
+    for n in range(1, INTENTOS + 1):
+        try:
+            print(f"[1/4] Creando contenedor (intento {n} de {INTENTOS})...")
+            contenedor, uri = crear_contenedor(pie)
+            print("[2/4] Subiendo video...")
+            print(f"      {subir(uri, video) / 1e6:.1f} MB")
+            print("[3/4] Esperando a Instagram...")
+            esperar(contenedor)
+            return contenedor
+        except (RuntimeError, requests.RequestException) as e:
+            print(f"      Fallo: {_limpio(e)}")
+            if n == INTENTOS:
+                raise RuntimeError("Instagram no ha aceptado el video en ningun intento") from None
+            time.sleep(20 * n)
+
+
 def publicar(contenedor):
     return _json(requests.post(f"{API}/{INSTAGRAM_ACCOUNT_ID}/media_publish", data={
         "creation_id": contenedor, "access_token": PAGE_ACCESS_TOKEN},
@@ -137,13 +156,7 @@ def main():
         print(f"Ya publicado ({previo}). No se repite.")
         return
 
-    print("[1/4] Creando contenedor...")
-    cid, uri = crear_contenedor(pie)
-    print("[2/4] Subiendo video...")
-    print(f"      {subir(uri, a.video) / 1e6:.1f} MB")
-    print("[3/4] Esperando a Instagram...")
-    esperar(cid)
-
+    cid = preparar(pie, a.video)
     if not a.publicar:
         print("[4/4] ENSAYO: todo listo y NO se publica. El contenedor caduca solo.")
         return
