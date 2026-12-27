@@ -1,21 +1,25 @@
 """
-Publica un MP4 como Reel con la API oficial de Instagram, sin tocar el movil.
+Publica un video como Reel con la API oficial de Instagram, sin tocar el movil.
 
 Pasos:
-  1. Crear el contenedor (media_type=REELS) con subida directa
-  2. Subir el archivo a los servidores de Meta
-  3. Esperar a que Instagram lo procese (puede tardar un par de minutos)
-  4. Publicar
+  1. Crear el contenedor (media_type=REELS) con la direccion publica del video
+  2. Esperar a que Instagram lo recoja y lo procese
+  3. Publicar
 
-Sin --publicar es un ENSAYO: hace los pasos 1 a 3 y se para. El contenedor
+Sin --publicar es un ENSAYO: hace los pasos 1 y 2 y se para. El contenedor
 caduca solo a las 24 h y nadie ve nada. Sirve para saber que todo funciona.
 
 No publica dos veces lo mismo: antes de publicar mira reels.json y ademas
 pregunta a Instagram si ya hay un Reel reciente con esa misma marca.
 
+OJO: Meta tiene otra via, la subida directa (upload_type=resumable). Con nuestra
+conexion devuelve un error 500 con cualquier video, incluso uno de prueba
+(comprobado el 27-12-2026). Por eso el video se deja en la rama reel-video del
+repo, que es publico, e Instagram lo recoge de ahi.
+
 Uso:
-  python publicar_reel.py video.mp4 --pie texto.txt --marca "Jornadas 18 a 22"
-  python publicar_reel.py video.mp4 --pie texto.txt --marca "..." --publicar
+  python publicar_reel.py https://.../reel.mp4 --pie texto.txt --marca "Jornadas 18 a 22"
+  python publicar_reel.py https://.../reel.mp4 --pie texto.txt --marca "..." --publicar
 """
 
 import argparse
@@ -30,16 +34,15 @@ import requests
 from config import INSTAGRAM_ACCOUNT_ID, PAGE_ACCESS_TOKEN
 
 API = "https://graph.facebook.com/v25.0"
-SUBIDA = "https://rupload.facebook.com/ig-api-upload/v25.0"
 REGISTRO = Path("reels.json")
 ESPERA_MAX_SEG = 360
 ESPERA_PASO_SEG = 10
-INTENTOS = 3            # Meta falla a veces al recibir y pide repetir con otro contenedor
-PORTADA_MS = 1000   # fotograma de la pregunta: es lo que se ve en el perfil
+PORTADA_MS = 1000       # el fotograma del segundo 1 es la portada
+INTENTOS = 3            # si Instagram no puede recogerlo, se repite con otro contenedor
 
 
 def _limpio(texto):
-    """El token nunca sale en el registro: el repositorio es publico."""
+    """El token nunca sale en el registro: el repo es publico."""
     return str(texto).replace(PAGE_ACCESS_TOKEN or "\0", "***")
 
 
@@ -53,24 +56,12 @@ def _json(r, que):
     return d
 
 
-def crear_contenedor(pie):
+def crear_contenedor(url, pie):
     r = requests.post(f"{API}/{INSTAGRAM_ACCOUNT_ID}/media", data={
-        "media_type": "REELS", "upload_type": "resumable", "caption": pie,
+        "media_type": "REELS", "video_url": url, "caption": pie,
         "share_to_feed": "true", "thumb_offset": PORTADA_MS,
         "access_token": PAGE_ACCESS_TOKEN}, timeout=60)
-    d = _json(r, "No se pudo crear el contenedor")
-    return d["id"], d.get("uri") or f"{SUBIDA}/{d['id']}"
-
-
-def subir(uri, video):
-    datos = Path(video).read_bytes()
-    r = requests.post(uri, data=datos, headers={
-        "Authorization": f"OAuth {PAGE_ACCESS_TOKEN}",
-        "offset": "0", "file_size": str(len(datos))}, timeout=300)
-    d = _json(r, "No se pudo subir el video")
-    if d.get("success") is False:
-        raise RuntimeError(f"Meta rechazo el video: {_limpio(d)[:400]}")
-    return len(datos)
+    return _json(r, "No se pudo crear el contenedor")["id"]
 
 
 def esperar(contenedor):
@@ -90,28 +81,27 @@ def esperar(contenedor):
         time.sleep(ESPERA_PASO_SEG)
 
 
-def preparar(pie, video):
-    """Deja el video subido y procesado, listo para publicar. Devuelve el contenedor."""
+def preparar(url, pie):
+    """Deja el video recogido y procesado, listo para publicar. Devuelve el contenedor."""
     for n in range(1, INTENTOS + 1):
         try:
-            print(f"[1/4] Creando contenedor (intento {n} de {INTENTOS})...")
-            contenedor, uri = crear_contenedor(pie)
-            print("[2/4] Subiendo video...")
-            print(f"      {subir(uri, video) / 1e6:.1f} MB")
-            print("[3/4] Esperando a Instagram...")
+            print(f"[1/3] Creando contenedor (intento {n} de {INTENTOS})...")
+            contenedor = crear_contenedor(url, pie)
+            print("[2/3] Esperando a que Instagram lo recoja...")
             esperar(contenedor)
             return contenedor
         except (RuntimeError, requests.RequestException) as e:
             print(f"      Fallo: {_limpio(e)}")
-            if n == INTENTOS:
-                raise RuntimeError("Instagram no ha aceptado el video en ningun intento") from None
-            time.sleep(20 * n)
+            if n < INTENTOS:
+                time.sleep(20 * n)
+    return None
 
 
 def publicar(contenedor):
-    return _json(requests.post(f"{API}/{INSTAGRAM_ACCOUNT_ID}/media_publish", data={
-        "creation_id": contenedor, "access_token": PAGE_ACCESS_TOKEN},
-        timeout=120), "No se pudo publicar")["id"]
+    # Sin reintentos a proposito: repetir a ciegas podria publicarlo dos veces.
+    r = requests.post(f"{API}/{INSTAGRAM_ACCOUNT_ID}/media_publish", data={
+        "creation_id": contenedor, "access_token": PAGE_ACCESS_TOKEN}, timeout=120)
+    return _json(r, "No se pudo publicar")["id"]
 
 
 def _registro():
@@ -121,6 +111,7 @@ def _registro():
 
 
 def ya_publicado(marca):
+    """Dice donde consta que ya se publico, o None."""
     if marca in _registro():
         return "reels.json"
     d = _json(requests.get(f"{API}/{INSTAGRAM_ACCOUNT_ID}/media", params={
@@ -135,13 +126,14 @@ def ya_publicado(marca):
 
 def anotar(marca, media_id):
     d = _registro()
-    d[marca] = {"id": media_id, "fecha": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")}
+    d[marca] = {"id": media_id,
+                "fecha": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")}
     REGISTRO.write_text(json.dumps(d, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("video")
+    ap.add_argument("url", help="direccion publica del MP4")
     ap.add_argument("--pie", required=True, help="archivo de texto con el pie de foto")
     ap.add_argument("--marca", required=True, help="texto del pie que identifica este Reel")
     ap.add_argument("--publicar", action="store_true")
@@ -156,13 +148,15 @@ def main():
         print(f"Ya publicado ({previo}). No se repite.")
         return
 
-    cid = preparar(pie, a.video)
+    contenedor = preparar(a.url, pie)
+    if not contenedor:
+        sys.exit("Instagram no ha aceptado el video en ningun intento. No se publica nada.")
     if not a.publicar:
-        print("[4/4] ENSAYO: todo listo y NO se publica. El contenedor caduca solo.")
+        print("[3/3] ENSAYO: todo listo y NO se publica. El contenedor caduca solo.")
         return
-    media_id = publicar(cid)
+    media_id = publicar(contenedor)
     anotar(a.marca, media_id)
-    print(f"[4/4] REEL PUBLICADO. ID: {media_id}")
+    print(f"[3/3] REEL PUBLICADO. ID: {media_id}")
 
 
 if __name__ == "__main__":
