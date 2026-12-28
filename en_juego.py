@@ -3,7 +3,7 @@ Que se juega cada equipo en la proxima jornada.
 
 Para cada equipo calcula el mejor y el peor puesto con el que puede acabar la
 jornada, y a partir de ahi quien pelea por el liderato, por los puestos de
-Champions (1 a 4) y por no caer a descenso (18 a 20).
+Champions (1 a 4), por no caer a descenso (18 a 20) y por Europa (1 a 6).
 
 Prueba todas las combinaciones de resultados. Desempate a puntos, segun LaLiga:
   1. Miniliga entre los empatados (puntos y luego goles), pero solo si ya se
@@ -25,7 +25,7 @@ OPCIONES = (("G", "P"), ("E", "E"), ("P", "G"))
 GOLEADA = 10 ** 6                   # un margen tan grande como haga falta
 MARGENES = tuple(range(1, 61)) + (GOLEADA,)
 
-ZONAS = {"liderato": (1, 1), "champions": (1, 4), "descenso": (18, 20)}
+ZONAS = {"liderato": (1, 1), "champions": (1, 4), "descenso": (18, 20), "europa": (1, 6)}
 PENDIENTE = ("SCHEDULED", "TIMED")
 MIN_PARTIDOS = 6                    # menos que eso no es una jornada, es un adelanto
 DIAS_JORNADA = 5

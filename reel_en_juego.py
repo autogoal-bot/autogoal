@@ -32,7 +32,8 @@ AZUL = (58, 104, 168)               # Champions
 ROJO = (196, 62, 58)                # descenso
 AZUL_SUAVE = (217, 227, 240)
 ROJO_SUAVE = (243, 220, 219)
-TINTA_ZONA = {"liderato": ORO, "champions": AZUL, "descenso": ROJO}
+NARANJA = (206, 122, 40)            # Europa
+TINTA_ZONA = {"liderato": ORO, "champions": AZUL, "descenso": ROJO, "europa": NARANJA}
 
 # Guion, en segundos.
 T_PELEA = 1.5                       # corto: la gente decide en el primer segundo y medio
@@ -49,10 +50,13 @@ VERBOS = {"G": "GANA", "E": "EMPATA", "P": "PIERDE"}
 # ------------------------------------------------------------------ textos
 
 def historias(jo):
-    """Las peleas de la jornada, la mejor primero: liderato, duelos y las mas cerradas."""
+    """
+    Las peleas de la jornada, la mejor primero: liderato, duelos y las mas
+    cerradas. Europa va siempre la ultima: es el recambio si no hay otra cosa.
+    """
     todas = [k for k in map(jo.pelea, ZONAS) if k]
-    return sorted(todas, key=lambda k: (k["zona"] != "liderato", len(k["equipos"]) != 2,
-                                        len(k["equipos"])))
+    return sorted(todas, key=lambda k: (k["zona"] == "europa", k["zona"] != "liderato",
+                                        len(k["equipos"]) != 2, len(k["equipos"])))
 
 
 def es_duelo(pelea):
@@ -80,7 +84,7 @@ def conclusion(jo, pelea):
     menor = min((b, a), key=cuenta.get)
     otro = a if menor == b else b
     verbo = {"liderato": "solo acaba líder si", "champions": "solo entra si",
-             "descenso": "solo cae si"}[pelea["zona"]]
+             "descenso": "solo cae si", "europa": "solo entra si"}[pelea["zona"]]
     suyas = [(ra, rb) if menor == a else (rb, ra) for (ra, rb), v in celdas.items() if v == menor]
     mios, ajenos = {x for x, _ in suyas}, {y for _, y in suyas}
     sujeto = con_articulo(menor)
@@ -121,7 +125,8 @@ def _plazas(pelea):
     n, zona = pelea["plazas"], pelea["zona"]
     if zona == "liderato":
         return "el liderato"
-    que = "de Champions" if zona == "champions" else "de descenso"
+    que = {"champions": "de Champions", "descenso": "de descenso",
+           "europa": "europeas" if n > 1 else "europea"}[zona]
     return f"{n} plaza{'s' if n > 1 else ''} {que}"
 
 
@@ -131,12 +136,13 @@ def pie_de_foto(jo):
     dias = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
     ultimo = dias[jo.fin.astimezone(ZoneInfo("Europe/Madrid")).weekday()]
     pregunta = {"liderato": "¿Quién acaba líder", "champions": "¿Quién se queda la Champions",
-                "descenso": "¿Quién se queda en descenso"}[p["zona"]]
+                "descenso": "¿Quién se queda en descenso",
+                "europa": "¿Quién se mete en Europa"}[p["zona"]]
     lineas = [f"{pregunta} en la jornada {jo.numero}? 👇", ""]
     if es_duelo(p):
         a, b = p["equipos"]
         que = {"liderato": "el liderato", "champions": f"el {ZONAS['champions'][1]}º puesto",
-               "descenso": "no caer"}[p["zona"]]
+               "descenso": "no caer", "europa": f"el {ZONAS['europa'][1]}º puesto"}[p["zona"]]
         inicio = _lista([a, b])
         lineas += [f"{inicio[0].upper()}{inicio[1:]} se juegan {que}: {jo.puntos[a]} puntos "
                    f"contra {jo.puntos[b]}.", conclusion(jo, p)]
@@ -286,9 +292,10 @@ def _leyenda():
 
 GANCHO = {"liderato": ("¿QUIÉN ACABA LA JORNADA", "LÍDER?"),
           "champions": ("¿QUIÉN SE QUEDA LA", "CHAMPIONS?"),
-          "descenso": ("¿QUIÉN SE QUEDA EN", "DESCENSO?")}
+          "descenso": ("¿QUIÉN SE QUEDA EN", "DESCENSO?"),
+          "europa": ("¿QUIÉN SE METE EN", "EUROPA?")}
 TITULO_LISTA = {"liderato": "¿QUIÉN ACABA LÍDER?", "champions": "¿QUIÉN ENTRA EN CHAMPIONS?",
-                "descenso": "¿QUIÉN CAE A DESCENSO?"}
+                "descenso": "¿QUIÉN CAE A DESCENSO?", "europa": "¿QUIÉN SE METE EN EUROPA?"}
 
 
 def _bloques(equipos):
@@ -316,7 +323,8 @@ def _prepara_duelo(jo, pelea):
                       BEBAS, 126, NEGRO, 900)
     s["sub"] = _texto({"liderato": "EN LO MÁS ALTO DE LA TABLA",
                        "champions": "EN LA ÚLTIMA PLAZA DE CHAMPIONS",
-                       "descenso": "EN LA ÚLTIMA PLAZA DE DESCENSO"}[zona], BOLD, 30, TINTA_ZONA[zona], 900)
+                       "descenso": "EN LA ÚLTIMA PLAZA DE DESCENSO",
+                       "europa": "EN LA ÚLTIMA PLAZA EUROPEA"}[zona], BOLD, 30, TINTA_ZONA[zona], 900)
     s["filas"] = [_fila_lista(jo, t, zona) for t in (a, b)]
     celdas = jo.rejilla(a, b, zona)
     cuenta = {t: sum(v == t for v in celdas.values()) for t in (a, b, None)}

@@ -24,6 +24,7 @@ Uso:  python reel_calendario.py                 (datos de football-data.org)
 import argparse
 import json
 import subprocess
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -141,8 +142,12 @@ def calcular(tabla, partidos, ahora=None):
 
 
 def rango_jornadas(equipos):
-    js = [j for e in equipos for j in e["jornadas"]]
-    return (min(js), max(js)) if js else (None, None)
+    """
+    Primera y ultima jornada que cubre el Reel: la de la mayoria de equipos. A
+    alguno le puede bailar una por tener un partido adelantado o aplazado.
+    """
+    rangos = Counter((min(e["jornadas"]), max(e["jornadas"])) for e in equipos if e["jornadas"])
+    return rangos.most_common(1)[0][0] if rangos else (None, None)
 
 
 def _de(corto):

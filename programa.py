@@ -22,7 +22,8 @@ from reel_en_juego import historias, marca
 MADRID = ZoneInfo("Europe/Madrid")
 ABRE, CIERRA = time(10, 0), time(22, 30)
 ESTRENO = time(16, 0)                           # de la vispera de la jornada
-CALENDARIO_DESDE, CALENDARIO_CADA = 18, 5       # J18, J23, J28...
+CALENDARIO_DESDE, CALENDARIO_CADA = 18, 5       # J18, J23, J28 y J33
+ULTIMA = 38                                     # la jornada en que acaba LaLiga
 DESCANSO = timedelta(hours=14)                  # tras acabar la jornada anterior
 
 
@@ -49,8 +50,8 @@ def toca(tabla, partidos, publicados, ahora):
         return "en_juego", f"jornada {jo.numero}, empieza el {inicio:%d/%m a las %H:%M}"
 
     n = jo.numero
-    if (n - CALENDARIO_DESDE) % CALENDARIO_CADA == 0:
-        if f"Jornadas {n} a {n + 4}" in publicados:
+    if (n - CALENDARIO_DESDE) % CALENDARIO_CADA == 0 and n + 4 <= ULTIMA:
+        if any(p.startswith(f"Jornadas {n} a ") for p in publicados):
             return "nada", f"el calendario de la {n} a la {n + 4} ya esta publicado"
         ultimo = max((m["utcDate"] for m in partidos if m["status"] == "FINISHED"), default=None)
         if ultimo:
