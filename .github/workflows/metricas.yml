@@ -1,6 +1,10 @@
 name: Metricas Instagram
 
+# Una foto al dia: asi se puede comparar cada Reel a la misma edad (24 h, 72 h, 7 dias).
+# Solo lee, y los CSV no se guardan en el repo: quedan como artefacto 90 dias.
 on:
+  schedule:
+    - cron: "43 8 * * *"
   workflow_dispatch:
 
 jobs:
@@ -32,4 +36,4 @@ jobs:
           name: metricas-csv
           path: "*.csv"
           if-no-files-found: warn
-          retention-days: 30
+          retention-days: 90

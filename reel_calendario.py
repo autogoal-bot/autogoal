@@ -55,13 +55,18 @@ ROJO = (206, 58, 52)
 
 N_PARTIDOS = 5
 
-# Guion, en segundos.
-T_FILAS = [2.1, 3.0, 3.9, 4.8, 5.9]     # 5o, 4o, 3o, 2o, 1o
-T_DIFICIL = 7.8                         # la pregunta
-T_REVELA = 8.4                          # el equipo
-T_RIVALES = [8.75 + 0.2 * i for i in range(N_PARTIDOS)]
-T_TABLA = 10.8
-T_FIN = 15.4
+# Guion, en segundos. El primero (15,4 s) se veia 3,7 s de media: casi nadie llegaba
+# al numero 1 ni a la tabla. Por eso ahora todo llega antes.
+T_FILAS = [1.25, 1.75, 2.25, 2.75, 3.5]     # 5o, 4o, 3o, 2o, 1o
+T_DIFICIL = 5.0                         # la pregunta
+T_REVELA = 5.5                          # el equipo
+T_RIVALES = [5.7 + 0.1 * i for i in range(N_PARTIDOS)]
+T_TABLA = 7.5
+T_FIN = 12.5
+T_CAMBIO = 2.5                          # la pastilla pasa de "mandaselo" a "siguenos"
+
+SIGUENOS = "SÍGUENOS: CADA JORNADA, QUÉ SE JUEGA TU EQUIPO"
+SIGUENOS_PIE = "Síguenos: antes de cada jornada te contamos qué se juega tu equipo."
 
 _fuentes = {}
 
@@ -170,7 +175,7 @@ def pie_de_foto(equipos):
         lineas.append(f"{i}. {_nombre_reel(e['corto'])}: rivales de media "
                       f"{_num(e['media'])}º")
     lineas += ["", f"El más duro: {_nombre_reel(dif['corto'])} ({_num(dif['media'])}º).",
-               "", f"Mándaselo a uno {_de(fac['corto'])} 😏", "",
+               "", f"Mándaselo a uno {_de(fac['corto'])} 😏", "", SIGUENOS_PIE, "",
                "Dificultad: puesto medio de sus 5 próximos rivales.",
                "Datos: football-data.org", ""]
     tags = ["LaLiga", "futbol", "calendario", get_equipo(fac["full"])["hashtag"],
@@ -367,6 +372,7 @@ def _prepara(equipos):
 
     s["tit4"] = _texto("LOS 20 CALENDARIOS", BEBAS, 92, NEGRO, 900)
     s["cta"] = _pildora(f"MÁNDASELO A UNO {_de(fac['corto']).upper()}", 32)
+    s["cta2"] = _pildora(SIGUENOS, 32)
     s["ley"] = _texto("MAYÚSCULA: EN CASA  ·  minúscula: fuera", BOLD, 26, GRIS)
     s["usuario"] = _texto("@autogoal.es", BOLD, 36, NEGRO)
     s["tabla"] = [_fila_tabla(i, e) for i, e in enumerate(equipos)]
@@ -478,7 +484,7 @@ def _escena4(im, s, t):
     p = _sale(t, T_TABLA, 0.25)
     _pega(im, s["tit4"], 540, 196, centro=True)
     late = 1 + 0.03 * max(0.0, 1 - abs(((t - T_TABLA) % 1.0) - 0.12) / 0.12)
-    _pega(im, s["cta"], 540, 284, escala=late, centro=True)
+    _pega(im, s["cta2" if t - T_TABLA >= T_CAMBIO else "cta"], 540, 284, escala=late, centro=True)
     for i, f in enumerate(s["tabla"]):
         q = _sale(t, T_TABLA + 0.02 * i, 0.2)
         _pega(im, f, 40 + (1 - q) * 60, 340 + i * (FILA_H + 1), alfa=q)

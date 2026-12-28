@@ -1,6 +1,6 @@
 ﻿"""
 Chequeo de salud de Autogoal. NO publica nada.
-Verifica los 6 puntos que pueden tumbar el bot.
+Verifica los 7 puntos que pueden tumbar el bot.
 Sale con codigo 1 si algo falla (GitHub lo marca en rojo y manda email).
 """
 
@@ -57,6 +57,25 @@ def c_api_futbol():
     return f"responde OK ({len(p)} partidos en el rango)"
 
 
+def c_respaldo():
+    """ESPN, por si se cae football-data. Los ultimos resultados deben coincidir."""
+    import respaldo
+    from api_client import es_caida, get_partidos_por_rango
+    hoy = datetime.now().date()
+    desde, hasta = str(hoy - timedelta(days=7)), str(hoy)
+    try:
+        oficiales = get_partidos_por_rango(desde, hasta)
+    except Exception as e:
+        if not es_caida(e):
+            raise
+        return f"ESPN responde ({len(respaldo.partidos_por_rango(desde, hasta))} partidos en 7 dias)"
+    malos = respaldo.diferencias(oficiales)
+    if malos:
+        raise Exception(f"no coincide con football-data: {', '.join(malos)}")
+    jugados = sum(m["status"] == "FINISHED" for m in oficiales)
+    return f"ESPN coincide en los {jugados} partidos de los ultimos 7 dias"
+
+
 def c_registros():
     detalles = []
     for archivo in ["publicados.json", "resumenes.json"]:
@@ -102,6 +121,7 @@ check("3. API football-data", c_api_futbol)
 check("4. Registros JSON", c_registros)
 check("5. Modulos Python", c_modulos)
 check("6. Generacion de imagenes", c_imagen)
+check("7. Segunda fuente (ESPN)", c_respaldo)
 
 print()
 fallos = 0

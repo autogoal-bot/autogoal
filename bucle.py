@@ -20,9 +20,11 @@ import traceback
 from datetime import datetime, timezone
 
 import main
+from api_client import es_caida
 
 DURACION_MIN = 330
 INTERVALO_SEG = 120
+CAIDA_MAX_MIN = 60      # lo que se espera a que vuelva la API antes de darla por perdida
 
 
 def _log(msg):
@@ -72,6 +74,7 @@ def ejecutar():
     fin = time.time() + DURACION_MIN * 60
     vuelta = 0
     fallos = 0
+    caida_desde = None
 
     _log(f"Bucle iniciado. Duracion {DURACION_MIN} min, "
          f"comprobacion cada {INTERVALO_SEG // 60} min.")
@@ -85,12 +88,21 @@ def ejecutar():
             main.main()
             _persistir()
             fallos = 0
-        except Exception:
+            if caida_desde:
+                _log(f"Vuelve a haber datos tras {(time.time() - caida_desde) / 60:.0f} min.")
+                caida_desde = None
+        except Exception as e:
+            caida_desde = caida_desde or time.time()
+            minutos = (time.time() - caida_desde) / 60
+            if es_caida(e) and minutos < CAIDA_MAX_MIN:
+                _log(f"La API no responde ({type(e).__name__}), {minutos:.0f} min. Se sigue probando.")
+                time.sleep(max(0, min(INTERVALO_SEG, fin - time.time())))
+                continue
             fallos += 1
             _log(f"ERROR en la vuelta {vuelta} (fallo consecutivo {fallos}):")
             traceback.print_exc()
 
-            # Tres fallos seguidos = algo roto de verdad (token, API caida).
+            # Tres fallos seguidos = algo roto de verdad (token, API perdida).
             # Seguir insistiendo 50 min solo gasta cuota y ensucia el log.
             if fallos >= 3:
                 _log("3 fallos consecutivos. Abortando el bucle.")

@@ -6,12 +6,14 @@ Incluye: ganador resaltado, badge FINAL, estadio en footer.
 
 import unicodedata
 from pathlib import Path
-from datetime import datetime, timedelta
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from PIL import Image, ImageDraw, ImageFont
 from equipos import get_equipo
 from estadios import ESTADIOS
 import clasificacion
 
+MADRID = ZoneInfo("Europe/Madrid")     # con su horario de verano y de invierno
 ANCHO = 1080
 ALTO = 1080
 CARPETA_FUENTES = Path("fuentes")
@@ -56,7 +58,7 @@ def _get_estadio(nombre_equipo):
 
 def _formatear_fecha(utc_str):
     meses = ["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"]
-    f = datetime.fromisoformat(utc_str.replace("Z", "+00:00")) + timedelta(hours=2)
+    f = datetime.fromisoformat(utc_str.replace("Z", "+00:00")).astimezone(MADRID)
     return f"{f.day} {meses[f.month-1]}  -  {f.strftime('%H:%M')}"
 
 

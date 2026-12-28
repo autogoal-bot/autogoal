@@ -7,7 +7,8 @@ Cuando publiques de verdad, llama a titulares.recordar(jornada, club).
 """
 import sys
 import requests
-from datetime import datetime, timedelta
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from api_client import (get_partidos_jornada, get_clasificacion,
                         get_temporada_terminada)
@@ -22,7 +23,7 @@ DIAS = ["LUN", "MAR", "MIE", "JUE", "VIE", "SAB", "DOM"]
 partidos = []
 for m in get_partidos_jornada(JORNADA):
     fin = m["status"] == "FINISHED"
-    f = datetime.fromisoformat(m["utcDate"].replace("Z", "+00:00")) + timedelta(hours=2)
+    f = datetime.fromisoformat(m["utcDate"].replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Madrid"))
     partidos.append({
         "home_full": m["homeTeam"]["name"], "away_full": m["awayTeam"]["name"],
         "home": m["homeTeam"].get("shortName") or m["homeTeam"]["name"],

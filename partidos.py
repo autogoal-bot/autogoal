@@ -169,6 +169,11 @@ def _obtener_goleadores_espn(fecha_utc, equipo_home, equipo_away):
             if not jugador:
                 continue
 
+            # En propia puerta: ESPN lo apunta al equipo que se beneficia, asi que
+            # sin la marca parece que el gol es de un jugador suyo.
+            if evento.get("type", {}).get("type") == "own-goal":
+                jugador += " (p.p.)"
+
             minuto = evento.get("clock", {}).get("displayValue", "")
             equipo = evento.get("team", {}).get("displayName", "")
 

@@ -11,12 +11,14 @@ IMPORTANTE: Instagram exige JPEG para Stories (no PNG).
 
 import unicodedata
 from pathlib import Path
-from datetime import datetime, timedelta
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from PIL import Image, ImageDraw, ImageFont
 from equipos import get_equipo
 from estadios import ESTADIOS
 import clasificacion
 
+MADRID = ZoneInfo("Europe/Madrid")     # con su horario de verano y de invierno
 ANCHO = 1080
 ALTO = 1920
 CARPETA_FUENTES = Path("fuentes")
@@ -81,7 +83,7 @@ def _get_estadio(nombre):
 def _formatear_fecha(utc_str):
     meses = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN",
              "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"]
-    f = datetime.fromisoformat(utc_str.replace("Z", "+00:00")) + timedelta(hours=2)
+    f = datetime.fromisoformat(utc_str.replace("Z", "+00:00")).astimezone(MADRID)
     return f"{f.day} {meses[f.month-1]}  -  {f.strftime('%H:%M')}"
 
 
@@ -364,8 +366,14 @@ def generar_story_resultado(partido, tabla=None):
         if len(lineas) == 1:
             _texto(draw, lineas[0], cx, top + 145, fn, color_texto)
         else:
-            _texto(draw, lineas[0], cx, top + 108, fn, color_texto)
-            _texto(draw, lineas[1], cx, top + 188, fn, color_texto)
+            # Que la tilde de la segunda linea no toque la primera: en "Deportivo
+            # / de La Coruña" se pegaba a la O y se leia DEPORTIVQ.
+            y1, y2 = top + 108, top + 188
+            tinta1 = draw.textbbox((cx, y1), lineas[0], font=fn, anchor="mm")
+            tinta2 = draw.textbbox((cx, y2), lineas[1], font=fn, anchor="mm")
+            y1 -= max(0, 10 - (tinta2[1] - tinta1[3]))
+            _texto(draw, lineas[0], cx, y1, fn, color_texto)
+            _texto(draw, lineas[1], cx, y2, fn, color_texto)
 
         _texto(draw, str(goles), cx, top + 335, f_goles, color_texto)
 

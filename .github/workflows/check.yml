@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "0 8 * * *"
   workflow_dispatch:
+    inputs:
+      lista:
+        description: "Rehacer datos/partidos.json (una vez por temporada)"
+        type: boolean
+        default: false
 
 jobs:
   chequeo:
@@ -23,5 +28,14 @@ jobs:
           echo "PAGE_ACCESS_TOKEN=${{ secrets.PAGE_ACCESS_TOKEN }}" >> .env
           echo "INSTAGRAM_ACCOUNT_ID=${{ secrets.INSTAGRAM_ACCOUNT_ID }}" >> .env
           echo "IMGBB_API_KEY=${{ secrets.IMGBB_API_KEY }}" >> .env
+      - name: Rehacer la lista de partidos de la temporada
+        if: ${{ inputs.lista }}
+        run: python respaldo.py
+      - name: Guardar la lista
+        if: ${{ inputs.lista }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: partidos
+          path: datos/partidos.json
       - name: Ejecutar el chequeo
         run: python check.py
