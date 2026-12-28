@@ -4,6 +4,8 @@ Decide si toca publicar un Reel ahora, y cual. Lo llama reel.yml varias veces al
   en_juego    una vez por jornada: desde las 16:00 de la vispera hasta dos horas
               antes del primer partido.
   calendario  una vez cada cinco jornadas, entre semana.
+  UNA_VEZ     especiales con fecha. Los lanza Claude a su hora; si no ha podido,
+              salen con la primera tanda que arranque dentro de su plazo.
 
 Solo entre las 10:00 y las 22:30 de Madrid. Escribe una palabra: el formato o
 'nada'. Ante cualquier duda, 'nada': un Reel de menos no pasa nada, uno con
@@ -13,6 +15,7 @@ cuentas mal si. El motivo va por la salida de errores, para verlo en el registro
 import json
 import sys
 from datetime import datetime, time, timedelta, timezone
+from importlib import import_module
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -25,6 +28,20 @@ ESTRENO = time(16, 0)                           # de la vispera de la jornada
 CALENDARIO_DESDE, CALENDARIO_CADA = 18, 5       # J18, J23, J28 y J33
 ULTIMA = 38                                     # la jornada en que acaba LaLiga
 DESCANSO = timedelta(hours=14)                  # tras acabar la jornada anterior
+UNA_VEZ = (                                     # formato, desde y hasta, hora de Madrid
+    ("goleadores_2026", datetime(2026, 12, 29, 20, 0), datetime(2026, 12, 30, 22, 30)),
+    ("puntos_2026", datetime(2026, 12, 31, 12, 0), datetime(2026, 12, 31, 22, 30)),
+)
+
+
+def especial(publicados, ahora):
+    """El especial que toque ahora y aun no haya salido, o None."""
+    local = ahora.astimezone(MADRID).replace(tzinfo=None)
+    for formato, desde, hasta in UNA_VEZ:
+        if desde <= local <= hasta and ABRE <= local.time() <= CIERRA:
+            if import_module(f"reel_{formato}").MARCA not in publicados:
+                return formato
+    return None
 
 
 def toca(tabla, partidos, publicados, ahora):
@@ -68,7 +85,10 @@ def main():
         registro = Path("reels.json")
         publicados = set(json.loads(registro.read_text(encoding="utf-8-sig"))) \
             if registro.exists() else set()
-        formato, motivo = toca(*cargar_datos(), publicados, datetime.now(timezone.utc))
+        ahora = datetime.now(timezone.utc)
+        formato, motivo = especial(publicados, ahora), "especial con fecha"
+        if not formato:
+            formato, motivo = toca(*cargar_datos(), publicados, ahora)
     except Exception as e:
         formato, motivo = "nada", f"no se pudo decidir: {type(e).__name__}"
     print(motivo, file=sys.stderr)
