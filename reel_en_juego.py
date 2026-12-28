@@ -1,7 +1,7 @@
 """
 Reel "Que se juega cada equipo", para antes de cada jornada.
 
-Guion (16 segundos justos):
+Guion (12 segundos: la respuesta, a los 3; la tabla de los 20, a los 7):
   1. Gancho: la pelea mas abierta (liderato, Champions o descenso).
   2. Si es cosa de dos, que resultado le vale a cada uno; si son mas, quienes son.
   3. La segunda pelea de la jornada.
@@ -15,18 +15,17 @@ Uso:
 """
 
 import argparse
-from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageDraw
 
 from en_juego import PUNTOS, ZONAS, Jornada, comprobar
 from equipos import con_articulo, de_equipo, get_equipo, popular
-from reel import _breve, _nombre_reel, _rgb, _texto_sobre
+from reel import _breve, _nombre_reel, _rgb
 from reel_calendario import (
     ALTO, ANCHO, BEBAS, BLANCO, BOLD, CARPETA_SALIDA, FILA_ALT, FONDO, GRIS, GRIS_CLARO,
-    NEGRO, ORO, SEMI, SS, _ajusta, _bloque, _capsula, _f, _lienzo, _pega, _pildora,
-    _rebote, _reducir, _sale, _texto, cargar_datos, codificar)
+    NEGRO, ORO, SEMI, SIGUENOS, SIGUENOS_PIE, SS, T_CAMBIO, _ajusta, _bloque, _capsula, _f,
+    _lienzo, _pega, _pildora, _rebote, _reducir, _sale, _texto, cargar_datos, codificar)
 
 AZUL = (58, 104, 168)               # Champions
 ROJO = (196, 62, 58)                # descenso
@@ -36,13 +35,13 @@ NARANJA = (206, 122, 40)            # Europa
 TINTA_ZONA = {"liderato": ORO, "champions": AZUL, "descenso": ROJO, "europa": NARANJA}
 
 # Guion, en segundos.
-T_PELEA = 1.5                       # corto: la gente decide en el primer segundo y medio
-T_CELDAS = 2.5                      # la primera celda; luego una cada PASO
-PASO = 0.25
-T_CLIMAX = 5.0
-T_SEGUNDA = 8.0
-T_TABLA = 11.0
-T_FIN = 16.0
+T_PELEA = 1.25                      # corto: la gente decide en el primer segundo
+T_CELDAS = 1.9                      # la primera celda; luego una cada PASO
+PASO = 0.125
+T_CLIMAX = 3.0
+T_SEGUNDA = 5.0
+T_TABLA = 7.0
+T_FIN = 12.0
 MAX_LISTA = 6
 VERBOS = {"G": "GANA", "E": "EMPATA", "P": "PIERDE"}
 
@@ -157,6 +156,7 @@ def pie_de_foto(jo):
         lineas += ["", f"Pase lo que pase, {_lista(quietos)} no se mueven de su puesto."]
     lineas += ["", f"Guárdalo y compruébalo el {ultimo}.",
                f"Y mándaselo a uno {de_equipo(p['equipos'][0])} 😏", "",
+               SIGUENOS_PIE, "",
                f"{marca(jo)} mejor y peor puesto posible de los 20 equipos.",
                "Datos: football-data.org", ""]
     tags = ["LaLiga", "futbol"] + [get_equipo(t)["hashtag"] for t in p["equipos"][:3]]
@@ -424,6 +424,7 @@ def _prepara(jo):
                     else _prepara_movidos(jo, T_SEGUNDA))
     s["tit4"] = _texto(f"¿Y TU EQUIPO TRAS LA J{jo.numero}?", BEBAS, 104, NEGRO, 920)
     s["cta"] = _pildora(f"MÁNDASELO A UNO {de_equipo(p['equipos'][0]).upper()}", 32)
+    s["cta2"] = _pildora(SIGUENOS, 32)
     s["tabla"] = [_fila_tabla(jo, i, t) for i, t in enumerate(jo.equipos)]
     s["eje"] = [(_texto("CHAMPIONS", BOLD, 20, AZUL), 40 + X0 + 2 * HUECO),
                 (_texto("DESCENSO", BOLD, 20, ROJO), 40 + X0 + 18.5 * HUECO)]
@@ -473,18 +474,18 @@ def _escena_lista(im, s, t):
     n = len(s["filas"])
     alto, y0 = (176 if n <= 5 else 156), 480 + 40 * max(0, 5 - n)
     for i, f in enumerate(s["filas"]):
-        q = _sale(t, t0 + 0.3 + 0.25 * i, 0.26)
+        q = _sale(t, t0 + 0.1 + 0.12 * i, 0.24)
         _pega(im, f, 74 + (1 - q) * 120, y0 + i * alto, alfa=q)
     if s["nota"]:
         _pega(im, s["nota"], 540, y0 + n * alto + 26, centro=True,
-              alfa=_sale(t, t0 + 0.4 + 0.25 * n, 0.3))
+              alfa=_sale(t, t0 + 0.2 + 0.12 * n, 0.3))
 
 
 def _escena_tabla(im, s, t):
     p = _sale(t, T_TABLA, 0.25)
     _pega(im, s["tit4"], 540, 180, centro=True)
     late = 1 + 0.03 * max(0.0, 1 - abs(((t - T_TABLA) % 1.0) - 0.12) / 0.12)
-    _pega(im, s["cta"], 540, 276, escala=late, centro=True)
+    _pega(im, s["cta2" if t - T_TABLA >= T_CAMBIO else "cta"], 540, 276, escala=late, centro=True)
     for pieza, x in s["eje"]:
         _pega(im, pieza, x, 332, alfa=p, centro=True)
     for i, f in enumerate(s["tabla"]):

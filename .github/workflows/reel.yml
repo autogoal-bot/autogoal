@@ -12,7 +12,7 @@ on:
       formato:
         description: "Que Reel (auto = el que toque hoy, si toca)"
         type: choice
-        options: [auto, en_juego, calendario]
+        options: [auto, en_juego, calendario, goleadores_2026, puntos_2026]
         default: auto
       publicar:
         description: "Escribe SI para publicarlo. Vacio = ensayo, no publica nada"
