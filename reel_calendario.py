@@ -64,6 +64,7 @@ T_RIVALES = [5.7 + 0.1 * i for i in range(N_PARTIDOS)]
 T_TABLA = 7.5
 T_FIN = 12.5
 T_CAMBIO = 2.5                          # la pastilla pasa de "mandaselo" a "siguenos"
+T_PIDE = 0.45                           # tras la respuesta: a la tabla final llegan pocos
 
 SIGUENOS = "SÍGUENOS: CADA JORNADA, QUÉ SE JUEGA TU EQUIPO"
 SIGUENOS_PIE = "Síguenos: antes de cada jornada te contamos qué se juega tu equipo."

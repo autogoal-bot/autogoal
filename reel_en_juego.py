@@ -24,7 +24,7 @@ from equipos import con_articulo, de_equipo, get_equipo, popular
 from reel import _breve, _nombre_reel, _rgb
 from reel_calendario import (
     ALTO, ANCHO, BEBAS, BLANCO, BOLD, CARPETA_SALIDA, FILA_ALT, FONDO, GRIS, GRIS_CLARO,
-    NEGRO, ORO, SEMI, SIGUENOS, SIGUENOS_PIE, SS, T_CAMBIO, _ajusta, _bloque, _capsula, _f,
+    NEGRO, ORO, SEMI, SIGUENOS, SIGUENOS_PIE, SS, T_CAMBIO, T_PIDE, _ajusta, _bloque, _capsula, _f,
     _lienzo, _pega, _pildora, _rebote, _reducir, _sale, _texto, cargar_datos, codificar)
 
 AZUL = (58, 104, 168)               # Champions
@@ -505,7 +505,10 @@ def _frame(s, t):
         _escena_lista(im, s["segunda"], t)
     else:
         _escena_tabla(im, s, t)
-    if t < T_TABLA:
+    if T_CLIMAX + T_PIDE <= t < T_SEGUNDA:
+        q = t - T_CLIMAX - T_PIDE
+        _pega(im, s["cta"], 540, 176, alfa=_sale(q, 0, 0.2), escala=_rebote(q, 0), centro=True)
+    elif t < T_TABLA:
         _pega(im, s["marca"], 540, 176, centro=True)
         ImageDraw.Draw(im).rectangle([468, 204, 612, 209], fill=ORO)
     _pega(im, s["usuario"], 540, 1790, centro=True)

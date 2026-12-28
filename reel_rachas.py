@@ -26,7 +26,7 @@ from rachas import elegir, forma, historial, llamativas, marca
 from reel import _rgb
 from reel_calendario import (
     ALTO, ANCHO, BEBAS, BLANCO, BOLD, CARPETA_SALIDA, FILA_ALT, FONDO, GRIS, GRIS_CLARO, NEGRO,
-    ORO, ROJO, SEMI, SIGUENOS, SIGUENOS_PIE, SS, T_CAMBIO, VERDE, _ajusta, _bloque, _f, _lienzo,
+    ORO, ROJO, SEMI, SIGUENOS, SIGUENOS_PIE, SS, T_CAMBIO, T_PIDE, VERDE, _ajusta, _bloque, _f, _lienzo,
     _pega, _pildora, _rebote, _reducir, _sale, _texto, cargar_datos, codificar)
 
 T_CUENTA = 1.25                     # se acaba el gancho
@@ -246,7 +246,10 @@ def _frame(s, t):
         _escena_cuenta(im, s, t)
     else:
         _escena_tabla(im, s, t)
-    if t < s["t_tabla"]:
+    pide = t - s["climax"] - T_PIDE
+    if 0 <= pide and t < s["t_tabla"]:
+        _pega(im, s["cta"], 540, 176, alfa=_sale(pide, 0, 0.2), escala=_rebote(pide, 0), centro=True)
+    elif t < s["t_tabla"]:
         _pega(im, s["marca"], 540, 176, centro=True)
         ImageDraw.Draw(im).rectangle([468, 204, 612, 209], fill=ORO)
     _pega(im, s["usuario"], 540, 1790, centro=True)
