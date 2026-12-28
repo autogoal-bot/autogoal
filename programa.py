@@ -4,6 +4,7 @@ Decide si toca publicar un Reel ahora, y cual. Lo llama reel.yml varias veces al
   en_juego    una vez por jornada: desde las 16:00 de la vispera hasta dos horas
               antes del primer partido.
   calendario  una vez cada cinco jornadas, entre semana.
+  rachas      las demas semanas, con la jornada ya acabada.
   UNA_VEZ     especiales con fecha. Los lanza Claude a su hora; si no ha podido,
               salen con la primera tanda que arranque dentro de su plazo.
 
@@ -19,6 +20,7 @@ from importlib import import_module
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import rachas
 from en_juego import Jornada, JornadaRara, comprobar
 from reel_en_juego import historias, marca
 
@@ -67,16 +69,25 @@ def toca(tabla, partidos, publicados, ahora):
         return "en_juego", f"jornada {jo.numero}, empieza el {inicio:%d/%m a las %H:%M}"
 
     n = jo.numero
+    espera = f"el de la jornada {n} sale a partir del {vispera:%d/%m a las %H:%M}"
+    ultimo = max((m["utcDate"] for m in partidos if m["status"] == "FINISHED"), default=None)
+    if not ultimo:
+        return "nada", espera
+    fin = datetime.fromisoformat(ultimo.replace("Z", "+00:00")) + timedelta(hours=2)
+    reciente = ahora - fin < DESCANSO
     if (n - CALENDARIO_DESDE) % CALENDARIO_CADA == 0 and n + 4 <= ULTIMA:
         if any(p.startswith(f"Jornadas {n} a ") for p in publicados):
             return "nada", f"el calendario de la {n} a la {n + 4} ya esta publicado"
-        ultimo = max((m["utcDate"] for m in partidos if m["status"] == "FINISHED"), default=None)
-        if ultimo:
-            fin = datetime.fromisoformat(ultimo.replace("Z", "+00:00")) + timedelta(hours=2)
-            if ahora - fin < DESCANSO:
-                return "nada", "la jornada acaba de terminar"
+        if reciente:
+            return "nada", "la jornada acaba de terminar"
         return "calendario", f"jornadas {n} a {n + 4}"
-    return "nada", f"el de la jornada {n} sale a partir del {vispera:%d/%m a las %H:%M}"
+    if any(p.startswith(f"{rachas.MARCA} {n - 1}:") for p in publicados):
+        return "nada", f"las rachas ya estan publicadas; {espera}"
+    if reciente:
+        return "nada", "la jornada acaba de terminar"
+    if not rachas.elegir(partidos, n - 1, publicados):
+        return "nada", f"no hay rachas que llamen la atencion; {espera}"
+    return "rachas", f"tras la jornada {n - 1}"
 
 
 def main():
