@@ -24,6 +24,7 @@ Uso:  python reel_calendario.py                 (datos de football-data.org)
 import argparse
 import json
 import subprocess
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -141,8 +142,12 @@ def calcular(tabla, partidos, ahora=None):
 
 
 def rango_jornadas(equipos):
-    js = [j for e in equipos for j in e["jornadas"]]
-    return (min(js), max(js)) if js else (None, None)
+    """
+    Primera y ultima jornada que cubre el Reel: la de la mayoria de equipos. A
+    alguno le puede bailar una por tener un partido adelantado o aplazado.
+    """
+    rangos = Counter((min(e["jornadas"]), max(e["jornadas"])) for e in equipos if e["jornadas"])
+    return rangos.most_common(1)[0][0] if rangos else (None, None)
 
 
 def _de(corto):
@@ -201,11 +206,12 @@ def _ajusta(texto, fuente, smax, smin, ancho):
     return _f(fuente, smin * SS)
 
 
-def _capsula(e_full, texto, w, h, size, dato=None):
+def _capsula(e_full, texto, w, h, size, dato=None, iz=None, grosor=0.13):
     """
     Capsula del equipo con el mismo lenguaje que el Pichichi. Si lleva dato,
     la franja diagonal se corre a la izquierda: blanca sobre el circulo
-    blanco se fundia con el (Real Sociedad, Espanyol).
+    blanco se fundia con el (Real Sociedad, Espanyol). En capsulas cortas hay
+    que decirle donde empieza (iz) y lo ancha que es (grosor).
     """
     img, d = _lienzo(w, h)
     W, H = w * SS, h * SS
@@ -213,9 +219,10 @@ def _capsula(e_full, texto, w, h, size, dato=None):
     if franja:
         base, color_franja, txt = franja
         capa = Image.new("RGB", (W, H), base)
-        iz = 0.55 if dato else 0.62
+        iz = iz or (0.55 if dato else 0.62)
         ImageDraw.Draw(capa).polygon(
-            [((iz + 0.11) * W, 0), ((iz + 0.24) * W, 0), ((iz + 0.13) * W, H), (iz * W, H)],
+            [((iz + 0.11) * W, 0), ((iz + 0.11 + grosor) * W, 0),
+             ((iz + grosor) * W, H), (iz * W, H)],
             fill=color_franja)
         masc = Image.new("L", (W, H), 0)
         ImageDraw.Draw(masc).rounded_rectangle([0, 0, W - 1, H - 1], radius=H // 2, fill=255)
@@ -501,21 +508,12 @@ def _ffmpeg():
     return imageio_ffmpeg.get_ffmpeg_exe()
 
 
-def generar(equipos, ruta=None, con_sonido=True):
-    CARPETA_SALIDA.mkdir(exist_ok=True)
-    ruta = Path(ruta or CARPETA_SALIDA / "reel_calendario.mp4")
-    s = _prepara(equipos)
-    if s["duelo"]:
-        s["b_izq"] = _bloque("Real Madrid CF", "MADRID", 460, 460, 200)
-        s["b_der"] = _bloque("FC Barcelona", "BARÇA", 460, 460, 200)
-        s["b_vs"] = _texto("VS", BEBAS, 96, NEGRO)
-        s["h1p"] = _texto("¿QUIÉN TIENE EL CALENDARIO", BEBAS, 112, NEGRO, 980)
-
+def codificar(ruta, duracion, dibuja, golpes=(), climax=None, con_sonido=True):
+    """Monta el MP4: dibuja(t) da el fotograma del segundo t, y encima va la musica."""
+    ruta = Path(ruta)
     wav = ruta.with_suffix(".wav")
-    golpes = T_FILAS[:4] + [T_REVELA, T_TABLA]
     if con_sonido:
-        sonido.generar(wav, T_FIN, golpes=golpes, climax=T_FILAS[4])
-
+        sonido.generar(wav, duracion, golpes=golpes, climax=climax)
     cmd = [_ffmpeg(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
            "-s", f"{ANCHO}x{ALTO}", "-r", str(FPS), "-i", "-"]
     if con_sonido:
@@ -526,14 +524,29 @@ def generar(equipos, ruta=None, con_sonido=True):
             "-preset", "medium", "-g", "60", "-bf", "0", "-use_editlist", "0",
             "-movflags", "+faststart", str(ruta)]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-    for i in range(int(T_FIN * FPS)):
-        p.stdin.write(_frame(s, equipos, i / FPS).tobytes())
+    for i in range(int(duracion * FPS)):
+        p.stdin.write(dibuja(i / FPS).tobytes())
     p.stdin.close()
     if p.wait() != 0:
         raise RuntimeError("ffmpeg fallo al montar el Reel")
     if con_sonido:
         wav.unlink(missing_ok=True)
     return ruta
+
+
+def generar(equipos, ruta=None, con_sonido=True):
+    CARPETA_SALIDA.mkdir(exist_ok=True)
+    ruta = Path(ruta or CARPETA_SALIDA / "reel_calendario.mp4")
+    s = _prepara(equipos)
+    if s["duelo"]:
+        s["b_izq"] = _bloque("Real Madrid CF", "MADRID", 460, 460, 200)
+        s["b_der"] = _bloque("FC Barcelona", "BARÇA", 460, 460, 200)
+        s["b_vs"] = _texto("VS", BEBAS, 96, NEGRO)
+        s["h1p"] = _texto("¿QUIÉN TIENE EL CALENDARIO", BEBAS, 112, NEGRO, 980)
+
+    return codificar(ruta, T_FIN, lambda t: _frame(s, equipos, t),
+                     golpes=T_FILAS[:4] + [T_REVELA, T_TABLA], climax=T_FILAS[4],
+                     con_sonido=con_sonido)
 
 
 def main():
