@@ -63,7 +63,7 @@ def pie_de_foto(final):
     for n, nombres in grupos.items():
         lineas.append(f"{puesto}. {' y '.join(nombres)}: {n}")
         puesto += len(nombres)
-    lineas += ["", "¿Y quién lo gana en 2027? Te leemos.",
+    lineas += ["", "¿Y quién será el de 2027? Te leemos.",
                "Mándaselo a uno del Madrid 😏", "",
                SIGUENOS_PIE, "",
                f"{MARCA}, de enero a diciembre.", "",
