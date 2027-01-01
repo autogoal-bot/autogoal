@@ -43,8 +43,9 @@ MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto
 
 def _cuantos(tipo):
     """Lo que se cuenta: '17' + 'partidos', 'sin ganar'."""
-    return {"ganando": ("victorias", "seguidas"),
-            "perdiendo": ("derrotas", "seguidas")}.get(tipo, ("partidos", tipo))
+    return {"ganando": ("victorias", "seguidas"), "perdiendo": ("derrotas", "seguidas"),
+            "visitas": ("visitas", "sin ganar"),
+            "en casa": ("en casa", "sin ganarle")}.get(tipo, ("partidos", tipo))
 
 
 def frase(r):
@@ -126,7 +127,8 @@ def _contador(n, tipo, final=False):
     """El numero y lo que cuenta. Al llegar al final se enciende."""
     que, como = (x.upper() for x in _cuantos(tipo))
     if n == 1:
-        que = {"PARTIDOS": "PARTIDO", "VICTORIAS": "VICTORIA", "DERROTAS": "DERROTA"}[que]
+        que = {"PARTIDOS": "PARTIDO", "VICTORIAS": "VICTORIA", "DERROTAS": "DERROTA",
+               "VISITAS": "VISITA"}.get(que, que)
         como = {"SEGUIDAS": ""}.get(como, como)
     num, f1 = _f(BEBAS, 300 * SS), _f(BEBAS, 112 * SS)
     a = num.getlength(str(n)) / SS

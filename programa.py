@@ -5,6 +5,8 @@ Decide si toca publicar un Reel ahora, y cual. Lo llama reel.yml varias veces al
               antes del primer partido.
   calendario  una vez cada cinco jornadas, entre semana.
   rachas      las demas semanas, con la jornada ya acabada.
+  historial   los dias de partido, si dos de los que juegan tienen una cuenta
+              pendiente que llame la atencion. Una al dia como mucho.
   UNA_VEZ     especiales con fecha. Los lanza Claude a su hora; si no ha podido,
               salen con la primera tanda que arranque dentro de su plazo.
 
@@ -20,6 +22,7 @@ from importlib import import_module
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import historial
 import rachas
 from en_juego import Jornada, JornadaRara, comprobar
 from reel_en_juego import historias, marca
@@ -44,6 +47,26 @@ def especial(publicados, ahora):
             if import_module(f"reel_{formato}").MARCA not in publicados:
                 return formato
     return None
+
+
+def cuenta(partidos, publicados, ahora):
+    """Por que toca hoy la cuenta pendiente, o None."""
+    local = ahora.astimezone(MADRID)
+    if not ABRE <= local.time() <= CIERRA:
+        return None
+    if any(p.startswith(f"{historial.MARCA} {local:%d/%m/%Y}:") for p in publicados):
+        return None
+    # Con un cuarto de hora de sobra: entre decidir y montar el video pasa un rato.
+    hallada = historial.elegir(partidos, publicados, ahora + timedelta(minutes=15))
+    return hallada and historial.marca(hallada[0], local.date())
+
+
+def decide(tabla, partidos, publicados, ahora):
+    """(formato o 'nada', motivo). Primero lo que caduca hoy: la cuenta pendiente."""
+    motivo = cuenta(partidos, publicados, ahora)
+    if motivo:
+        return "historial", motivo
+    return toca(tabla, partidos, publicados, ahora)
 
 
 def toca(tabla, partidos, publicados, ahora):
@@ -99,7 +122,7 @@ def main():
         ahora = datetime.now(timezone.utc)
         formato, motivo = especial(publicados, ahora), "especial con fecha"
         if not formato:
-            formato, motivo = toca(*cargar_datos(), publicados, ahora)
+            formato, motivo = decide(*cargar_datos(), publicados, ahora)
     except Exception as e:
         formato, motivo = "nada", f"no se pudo decidir: {type(e).__name__}"
     print(motivo, file=sys.stderr)
