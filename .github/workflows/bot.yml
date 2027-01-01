@@ -4,7 +4,7 @@ on:
   schedule:
     # Solo es el arranque de respaldo: GitHub se salta la mayoria (2-3 al dia
     # en dic 2026, hasta 26 h entre dos). Lo que mantiene el bot despierto es
-    # el ultimo paso: cada tanda lanza la siguiente si hay futbol cerca.
+    # la tarea "relevo": cada tanda lanza la siguiente si hay futbol cerca.
     # Fuera del minuto 0 y 30, que es cuando GitHub va mas cargado.
     - cron: "13,43 * * * *"
   workflow_dispatch:  # Permite ejecutar manualmente desde GitHub
@@ -25,6 +25,8 @@ permissions:
 jobs:
   publicar-resultados:
     runs-on: ubuntu-latest
+    outputs:
+      acabo: ${{ steps.fin.outputs.acabo }}
     steps:
       - name: Descargar el codigo
         uses: actions/checkout@v4
@@ -64,20 +66,50 @@ jobs:
             git push
           fi
 
-      # Relevo. Si se cancela a mano, la cadena se corta: es la forma de pararlo.
-      # Tras un fallo espera 10 min, para no insistir en bucle contra una API caida.
+      # Si esto no llega a escribirse, es que GitHub perdio la maquina.
+      - name: Apuntar que la tanda ha llegado al final
+        id: fin
+        if: always()
+        run: echo "acabo=si" >> "$GITHUB_OUTPUT"
+
+  # Relevo. Va en otra maquina a proposito: el 29 dic 2026 GitHub perdio la del
+  # bot a mitad de tanda, y con ella el paso que lanzaba la siguiente.
+  # Si se cancela a mano, la cadena se corta: es la forma de pararlo.
+  # Si el bot falla el solo, espera 10 min para no insistir contra una API caida.
+  relevo:
+    needs: publicar-resultados
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el codigo
+        uses: actions/checkout@v4
+        with:
+          ref: main   # el registro de ahora, no el de cuando empezo la tanda
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
       - name: Lanzar la siguiente tanda si hay futbol cerca
-        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-          RESULTADO: ${{ job.status }}
+          RESULTADO: ${{ needs.publicar-resultados.result }}
+          ACABO: ${{ needs.publicar-resultados.outputs.acabo }}
+          FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
+          # config.py exige que las otras tres existan; aqui no se publica nada
+          PAGE_ACCESS_TOKEN: no-se-usa
+          INSTAGRAM_ACCOUNT_ID: no-se-usa
+          IMGBB_API_KEY: no-se-usa
         run: |
+          lanza() { for i in 1 2 3; do gh workflow run "$@" && return 0; sleep 30; done; return 1; }
+          pip install -q requests python-dotenv || true   # sin ellas, hay_futbol.py dice "si"
           if [ "$(python hay_futbol.py)" = "si" ]; then
-            if [ "$RESULTADO" != "success" ]; then sleep 600; fi
-            gh workflow run bot.yml --ref main
+            if [ "$RESULTADO" != "success" ] && [ "$ACABO" = "si" ]; then sleep 600; fi
+            lanza bot.yml --ref main
             echo "Siguiente tanda en cola."
             # De paso avisa a los Reels: el cron de GitHub no es de fiar.
-            gh workflow run reel.yml --ref main -f formato=auto -f publicar=SI || echo "Los Reels no han respondido."
+            lanza reel.yml --ref main -f formato=auto -f publicar=SI || echo "Los Reels no han respondido."
           else
             echo "Sin partidos cerca: el bot descansa hasta el proximo cron."
           fi

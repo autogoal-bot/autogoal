@@ -19,6 +19,7 @@ from imagen import generar_imagen_resultado
 from story import generar_story_resultado
 from publicar import publicar_en_instagram, publicar_story
 from equipos import get_equipo
+import portada
 
 
 ARCHIVO_PUBLICADOS = Path("publicados.json")
@@ -221,6 +222,13 @@ def main():
 
     fixtures = get_partidos_por_rango(fecha_desde, fecha_hasta)
     print(f"Total partidos en el rango: {len(fixtures)}")
+
+    # Antes del primer partido de cada jornada. Si falla, los resultados no esperan.
+    try:
+        portada.publicar_si_toca(fixtures, story_ids,
+                                 lambda: guardar_publicados(feed_ids, story_ids))
+    except Exception as e:
+        print(f"    Aviso: la portada no ha salido ({e}). Se reintenta en la proxima vuelta.")
 
     terminados = filtrar_terminados(fixtures)
     print(f"Partidos ya terminados: {len(terminados)}")

@@ -15,7 +15,8 @@ from reel_calendario import (
     SIGUENOS_PIE, SS, _ajusta, _f,
     _lienzo, _pega, _pildora, _reducir, _sale, _texto)
 
-T_SALIDA, T_META, T_TABLA, T_FIN = 1.0, 8.5, 11.0, 16.0
+# La gente ve 3,9 s de media (Reel del 27-12-2026): la respuesta, cerca de ahi.
+T_SALIDA, T_META, T_TABLA, T_FIN = 1.0, 4.5, 6.5, 11.5
 MARCA = "La clasificación de LaLiga en 2026"
 FILA_H = 57
 

@@ -16,7 +16,8 @@ CORTO = {"Kylian Mbappé": "Mbappé", "Ante Budimir": "Budimir", "Georges Mikaut
          "Lucas Boyé": "Boyé", "Vedat Muriqi": "Muriqi", "Mikel Oyarzabal": "Oyarzabal",
          "Vinícius Júnior": "Vinícius", "Robert Lewandowski": "Lewandowski",
          "Jones El-Abdellaoui": "El-Abdellaoui", "Vladyslav Vanat": "Vanat"}
-T_SALIDA, T_META, T_FIN = 1.0, 8.5, 12.0
+# La gente ve 3,9 s de media (Reel del 27-12-2026): la respuesta, cerca de ahi.
+T_SALIDA, T_META, T_FIN = 1.0, 4.5, 8.5
 MARCA = "Los goleadores de LaLiga en 2026"
 
 

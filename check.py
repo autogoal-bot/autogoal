@@ -108,7 +108,12 @@ def c_imagen():
     }
     generar_imagen_resultado(falso)
     generar_story_resultado(falso)
-    return "feed y story se generan sin error"
+    import portada
+    equipo = {"name": "Athletic Club"}
+    for j in range(1, 39):          # que no falte el logo de ninguna jornada
+        portada.generar(j, [{"utcDate": "2027-01-02T13:00:00Z", "homeTeam": equipo,
+                             "awayTeam": equipo}])
+    return "feed, story y 38 portadas se generan sin error"
 
 
 print("=" * 60)
