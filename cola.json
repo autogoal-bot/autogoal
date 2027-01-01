@@ -155,6 +155,36 @@
     "jpg": "566d34fe7732fd5263f662d29a8ed9d31008e7457c2b716ca0e26ceea39d9613",
     "txt": "9a4336f96b7291f113b32f5897001aa70500e2165792f08ee66a39bfb0e2d483"
    }
+  },
+  {
+   "clave": "colista",
+   "titulo": "El líder contra el último",
+   "sha256": {
+    "mp4": "a29849d4e369500e6a1de34e12014a2bd53aa796e4ce613da32abf9732cf42e8",
+    "jpg": "52caedb3606f5906da820b42786491b107f347e1302daa4b178b46cb118db199",
+    "txt": "f5c895ea9a16a3616288bc08be7cc8a4352f42c7b59fc4445a0b0d5afc8a77e9"
+   }
+  },
+  {
+   "clave": "unocero",
+   "titulo": "El 1-0 del Cholo",
+   "hasta": "2027-01-17",
+   "sha256": {
+    "mp4": "93b2ce9b0a6b148dc56fe832937a3cbe4c397e7eb5a8dd4fc712422d14dde9be",
+    "jpg": "bce4f87f94125fc52b9451fb5d5bf3795838499b88410356286dd459a24f12ee",
+    "txt": "47f0a0b923162ec44e392a19367dcfd20755537639b2f90a522daa1d023fa19c"
+   }
+  },
+  {
+   "clave": "lunes",
+   "titulo": "Los lunes al fútbol",
+   "desde": "2027-01-18",
+   "hasta": "2027-01-18",
+   "sha256": {
+    "mp4": "1328c97f4fd3a65bde3752d4534cc419d186ee3f6538a058cb2b773652ae17dc",
+    "jpg": "433b4cd02d47797be73cc2306d691d9adbea0a29553a9882bf277aa5b52030b2",
+    "txt": "000ecc4a93f7e23163ac6c8f552db1a4d4e5a89779e5116682eec0b85bc3ef79"
+   }
   }
  ]
 }
