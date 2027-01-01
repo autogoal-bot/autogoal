@@ -18,6 +18,143 @@
     "jpg": "c3929c2481ad6658b4c36c2b9738ed1b04ba2ed453fc089b361078ab93643223",
     "txt": "ddd86924dce2f3fbf1a0db3aa098935463b128eec51cd90e36b23c6814d63b88"
    }
+  },
+  {
+   "clave": "remontadas",
+   "titulo": "El rey de las remontadas",
+   "hasta": "2027-01-10",
+   "sha256": {
+    "mp4": "95797ca06c6cf74efc54f5d2b41d94c3f6231ee214464ebe04d04526f93a1353",
+    "jpg": "d66c481a2905bd33ebc0f5faa5b2819b70f67fa46d1a5caa9a92b28472af0138",
+    "txt": "184304eb001ff235296ddff0e49caae51aa8d65de754326cd8affe6b01fdbd5f"
+   }
+  },
+  {
+   "clave": "derbi",
+   "titulo": "El derbi madrileño desde 2013",
+   "hasta": "2027-04-01",
+   "sha256": {
+    "mp4": "e5607be1ca8da4cfc34155d20eec7d81b005f9cb956963008a691bf47c3a0716",
+    "jpg": "f6219deffd0f5d7351aa197948abf12b1e37c7642d9261d96ed2075c09d71d32",
+    "txt": "d6b842c9e6bf6f6d25aeed0ab20e696120ea77386010491cdb7e7e6027f59435"
+   }
+  },
+  {
+   "clave": "rojas",
+   "titulo": "Rojas: Madrid y Barça desde 2005",
+   "hasta": "2027-01-15",
+   "sha256": {
+    "mp4": "c11a9bc4c0a2d2ad36f76dabe923e5670f9d6ceeea7e6e9507fdbd4d6eec2c48",
+    "jpg": "5f2279f17fee6a180f29be65de85bc3957f6cad00683a67287e4f6e82df2e716",
+    "txt": "8b09736d5e31674daca65f3a4841dc8a6d3c0380541b122cc4a13fbae7b7d5b2"
+   }
+  },
+  {
+   "clave": "invierno",
+   "titulo": "El campeón de invierno",
+   "desde": "2027-01-10",
+   "hasta": "2027-01-13",
+   "sha256": {
+    "mp4": "304013905ec7cae5b76d5f960c3e7745591c6e9502849582444bdabdec90e5f1",
+    "jpg": "307e0292e7efd5f83769941d1d34face6cb292203ad458a14dce04fefaf47b0d",
+    "txt": "2f6e01e65541a508e29385b4e6ef94043c78909a694218f5018c22b0cb11ca66"
+   }
+  },
+  {
+   "clave": "puntos42",
+   "titulo": "Con 42 puntos te salvas",
+   "sha256": {
+    "mp4": "f63d9e6c31d23c3a45ae8916b4fc419256fbae585f9133c505f464bb2e0d676a",
+    "jpg": "a8c7479ad506eb09fbe67f245dfbfd10dab5fb137777bfcd4cb90324bec81dd4",
+    "txt": "fce78724aae9e91d58e8782f08d509eca66ea0cd9adf750b3fb43159a5ff375d"
+   }
+  },
+  {
+   "clave": "fino",
+   "titulo": "¿Quién pega más, el Atleti o la Real?",
+   "sha256": {
+    "mp4": "e2b298df852eeca52cf94ee6986278652b7fd03d49c8a11619d8af78a5614dcf",
+    "jpg": "0ef8d62bd4bf723596201f02cb8d0562de7e5b40253653acc96e0a3e2e9a3f3d",
+    "txt": "ba71a4a91bc9bb395ecec1d0bc62aaebee4796f1bf799f5b8f813ed5bfb4245e"
+   }
+  },
+  {
+   "clave": "clasico",
+   "titulo": "¿Quién manda en el Clásico?",
+   "hasta": "2027-05-01",
+   "sha256": {
+    "mp4": "bf0034da43651413e86e854b0d5be15657894b92d1d606009a08191ac17eaa75",
+    "jpg": "810f978f16c30088e30f081a48dbcdeacd7a65520f235267b8e0cebd4b77e130",
+    "txt": "f15feba180cf1d17726b65d1fce6bb736ced6cb68c493d10dfe89267b8ba8ba9"
+   }
+  },
+  {
+   "clave": "sevillano",
+   "titulo": "El derbi sevillano",
+   "hasta": "2027-02-05",
+   "sha256": {
+    "mp4": "bb72ee2e4548cc7f2f669dbc969c472bb9c9c59050da601caea0eb93d9daa565",
+    "jpg": "19684a2082de1e18fa16d4ae21181cc38e4f3259622bbafdfbbd9a295a0e0ed6",
+    "txt": "f30bc1f57a79bf06bb2f8e8d1fdf203038c942f51daeaf7245835bce3fce844b"
+   }
+  },
+  {
+   "clave": "riazor",
+   "titulo": "Riazor y el Madrid",
+   "hasta": "2027-02-28",
+   "sha256": {
+    "mp4": "b9c7407f50ae780604ecb0e7d8214919a47279b893ae9aca22a6e2480c55add8",
+    "jpg": "59a67d402623e5033528120542b7968278215d89922ac4a753d6eead110c8d36",
+    "txt": "930eacdceaedee336deb3b90b5417c65cb61569c1e8417b69df891a7231ffa99"
+   }
+  },
+  {
+   "clave": "punto",
+   "titulo": "17 Ligas contra 10",
+   "sha256": {
+    "mp4": "e65947f2f80c4a438ce57ff78b5b30e8c98298a20dd9e3a9a8017219273e6813",
+    "jpg": "dca3a15f569358fa8d62c3d95fe76011242ec48f3ac829b12abe99871325227e",
+    "txt": "e483c52fab206bf6d76df40011fa3185fc80e2d0b68659b9018ac7d3d58d92ca"
+   }
+  },
+  {
+   "clave": "valencia",
+   "titulo": "Valencia y Villarreal",
+   "hasta": "2027-02-18",
+   "sha256": {
+    "mp4": "e1b82ac099873a3aad1087697d9c93d2b2cfc9ccf0efe7080f0a9991bf8f6ad9",
+    "jpg": "68dfb4c9b2b5724bd2cd6fd443888d4b4fe098127e89ba511ff74a612bfc70e2",
+    "txt": "c3022dee172a12c6f62593a69872ca9c6354a2740458e9b2593d260eca23f1b4"
+   }
+  },
+  {
+   "clave": "getafe",
+   "titulo": "El Getafe y las faltas",
+   "sha256": {
+    "mp4": "a89e2e3e1ccb973eb7472c771f74b1f47c343382c8bcf5910a96a7f09a3de19a",
+    "jpg": "a80cca9e20714a5af63252bfdbeb852f420d73affca942c6ad75eae6930a32fa",
+    "txt": "fa57ea0036cdf6f1908a8b0c5bf70423ac4ccf627582397464646b013221ab4c"
+   }
+  },
+  {
+   "clave": "ascendidos",
+   "titulo": "Recién ascendidos",
+   "hasta": "2027-04-30",
+   "sha256": {
+    "mp4": "089cb059455fd3a53a776476bb2e956434b400886635d086ba4f154821546556",
+    "jpg": "17c67c28ba67e9ecbf4c3b93c5c0f968c5fc7e77b8a109f9c4c5e21e3de5223c",
+    "txt": "997616847e9d848dc533d921c6baf6d90ab00364f01950cfb31ea6fc811caa34"
+   }
+  },
+  {
+   "clave": "vasco",
+   "titulo": "El derbi vasco",
+   "hasta": "2027-04-30",
+   "sha256": {
+    "mp4": "0ee56a7687ab79a138c1967ae501f78119312f3181a1c3bf11770b502ceab3f5",
+    "jpg": "566d34fe7732fd5263f662d29a8ed9d31008e7457c2b716ca0e26ceea39d9613",
+    "txt": "9a4336f96b7291f113b32f5897001aa70500e2165792f08ee66a39bfb0e2d483"
+   }
   }
  ]
 }
