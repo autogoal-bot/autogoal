@@ -6,7 +6,7 @@
    "desde": "2027-01-18",
    "hasta": "2027-01-18",
    "sha256": {
-    "mp4": "1328c97f4fd3a65bde3752d4534cc419d186ee3f6538a058cb2b773652ae17dc",
+    "mp4": "25ab175a25ea9a965e63da547dc63279fa9acfc98f10765a857f447127e619ec",
     "jpg": "433b4cd02d47797be73cc2306d691d9adbea0a29553a9882bf277aa5b52030b2",
     "txt": "000ecc4a93f7e23163ac6c8f552db1a4d4e5a89779e5116682eec0b85bc3ef79"
    }
@@ -17,7 +17,7 @@
    "desde": "2027-01-10",
    "hasta": "2027-01-13",
    "sha256": {
-    "mp4": "304013905ec7cae5b76d5f960c3e7745591c6e9502849582444bdabdec90e5f1",
+    "mp4": "708fffb6a2a96a0e2bf09a6c2d43d92c9a3b5890b020d13d76b6891dce6ab6fb",
     "jpg": "307e0292e7efd5f83769941d1d34face6cb292203ad458a14dce04fefaf47b0d",
     "txt": "2f6e01e65541a508e29385b4e6ef94043c78909a694218f5018c22b0cb11ca66"
    }
@@ -27,7 +27,7 @@
    "titulo": "Faltas por amarilla: Madrid y Barça",
    "hasta": "2027-01-10",
    "sha256": {
-    "mp4": "49b949df165988a75c570663403da1db6895437be29a512a0e762a07e6893dd6",
+    "mp4": "74080bbcf06521467eceae1217f93bfb389e2725ac43389f99f8f967244ee672",
     "jpg": "6b837ae1fe051fa1c761aa93d235f4719cb6d78bb51fff1bf8c87a3575e16f6c",
     "txt": "06e2ce6368b320f26b5d7c5e67cd0990ad6f787882603a16efa9607046858e3a"
    }
@@ -36,7 +36,7 @@
    "clave": "publico",
    "titulo": "¿Barren los árbitros para casa?",
    "sha256": {
-    "mp4": "d50f3d0a20798ab4c56c1ad189f9818ee2f60a7f2b1550baf0363f50d94721ad",
+    "mp4": "b68ba2e3997476b81d7be489dd4d8b725656b34eba6c2a8176b48ef610fa78c9",
     "jpg": "c3929c2481ad6658b4c36c2b9738ed1b04ba2ed453fc089b361078ab93643223",
     "txt": "ddd86924dce2f3fbf1a0db3aa098935463b128eec51cd90e36b23c6814d63b88"
    }
@@ -46,7 +46,7 @@
    "titulo": "El rey de las remontadas",
    "hasta": "2027-01-10",
    "sha256": {
-    "mp4": "95797ca06c6cf74efc54f5d2b41d94c3f6231ee214464ebe04d04526f93a1353",
+    "mp4": "560d243d541dcda4648a0f2b50593d047be8db966aefed6adc6b94f24286b3e8",
     "jpg": "d66c481a2905bd33ebc0f5faa5b2819b70f67fa46d1a5caa9a92b28472af0138",
     "txt": "184304eb001ff235296ddff0e49caae51aa8d65de754326cd8affe6b01fdbd5f"
    }
@@ -56,7 +56,7 @@
    "titulo": "El derbi madrileño desde 2013",
    "hasta": "2027-04-01",
    "sha256": {
-    "mp4": "e5607be1ca8da4cfc34155d20eec7d81b005f9cb956963008a691bf47c3a0716",
+    "mp4": "702c573234168eae8b07a9954b125e632c0ea49de9cb2fd5f9b43b7d06980599",
     "jpg": "f6219deffd0f5d7351aa197948abf12b1e37c7642d9261d96ed2075c09d71d32",
     "txt": "d6b842c9e6bf6f6d25aeed0ab20e696120ea77386010491cdb7e7e6027f59435"
    }
@@ -66,7 +66,7 @@
    "titulo": "Rojas: Madrid y Barça desde 2005",
    "hasta": "2027-01-15",
    "sha256": {
-    "mp4": "c11a9bc4c0a2d2ad36f76dabe923e5670f9d6ceeea7e6e9507fdbd4d6eec2c48",
+    "mp4": "04280431e8dc1f41d8015567ccde54dcf0ad8d2391b0f0921c709346a5aa7883",
     "jpg": "5f2279f17fee6a180f29be65de85bc3957f6cad00683a67287e4f6e82df2e716",
     "txt": "8b09736d5e31674daca65f3a4841dc8a6d3c0380541b122cc4a13fbae7b7d5b2"
    }
@@ -75,7 +75,7 @@
    "clave": "colista",
    "titulo": "El líder contra el último",
    "sha256": {
-    "mp4": "a29849d4e369500e6a1de34e12014a2bd53aa796e4ce613da32abf9732cf42e8",
+    "mp4": "1c7f3380ae04261e63ae4700c846ad63fae71fefd924d4f0e81056f4eb6be29e",
     "jpg": "52caedb3606f5906da820b42786491b107f347e1302daa4b178b46cb118db199",
     "txt": "f5c895ea9a16a3616288bc08be7cc8a4352f42c7b59fc4445a0b0d5afc8a77e9"
    }
@@ -84,7 +84,7 @@
    "clave": "puntos42",
    "titulo": "Con 42 puntos te salvas",
    "sha256": {
-    "mp4": "f63d9e6c31d23c3a45ae8916b4fc419256fbae585f9133c505f464bb2e0d676a",
+    "mp4": "77ac4f15989132cddbb3df885a5c601baf561588745d0f65fe1ade46b12e47d8",
     "jpg": "a8c7479ad506eb09fbe67f245dfbfd10dab5fb137777bfcd4cb90324bec81dd4",
     "txt": "fce78724aae9e91d58e8782f08d509eca66ea0cd9adf750b3fb43159a5ff375d"
    }
@@ -93,7 +93,7 @@
    "clave": "fino",
    "titulo": "¿Quién pega más, el Atleti o la Real?",
    "sha256": {
-    "mp4": "e2b298df852eeca52cf94ee6986278652b7fd03d49c8a11619d8af78a5614dcf",
+    "mp4": "a9dee7357672c27cb668558e849c5277e0376a42e7ac6149735f0503d6224bd3",
     "jpg": "0ef8d62bd4bf723596201f02cb8d0562de7e5b40253653acc96e0a3e2e9a3f3d",
     "txt": "ba71a4a91bc9bb395ecec1d0bc62aaebee4796f1bf799f5b8f813ed5bfb4245e"
    }
@@ -103,7 +103,7 @@
    "titulo": "¿Quién manda en el Clásico?",
    "hasta": "2027-05-01",
    "sha256": {
-    "mp4": "bf0034da43651413e86e854b0d5be15657894b92d1d606009a08191ac17eaa75",
+    "mp4": "bdf0035b9beb2977a79503056057435f0bf71e29d0bdd6d4798c4d047d10a671",
     "jpg": "810f978f16c30088e30f081a48dbcdeacd7a65520f235267b8e0cebd4b77e130",
     "txt": "f15feba180cf1d17726b65d1fce6bb736ced6cb68c493d10dfe89267b8ba8ba9"
    }
@@ -113,7 +113,7 @@
    "titulo": "El 1-0 del Cholo",
    "hasta": "2027-01-17",
    "sha256": {
-    "mp4": "93b2ce9b0a6b148dc56fe832937a3cbe4c397e7eb5a8dd4fc712422d14dde9be",
+    "mp4": "6908900d77534539b937c98f89e8c6ded0d74dbe69efcaa6b6c04aaab06379b3",
     "jpg": "bce4f87f94125fc52b9451fb5d5bf3795838499b88410356286dd459a24f12ee",
     "txt": "47f0a0b923162ec44e392a19367dcfd20755537639b2f90a522daa1d023fa19c"
    }
@@ -123,7 +123,7 @@
    "titulo": "El derbi sevillano",
    "hasta": "2027-02-05",
    "sha256": {
-    "mp4": "bb72ee2e4548cc7f2f669dbc969c472bb9c9c59050da601caea0eb93d9daa565",
+    "mp4": "7d91d38117cf70765653041af77af7aa9c2fc7ba0e709700230140d100aa914e",
     "jpg": "19684a2082de1e18fa16d4ae21181cc38e4f3259622bbafdfbbd9a295a0e0ed6",
     "txt": "f30bc1f57a79bf06bb2f8e8d1fdf203038c942f51daeaf7245835bce3fce844b"
    }
@@ -133,7 +133,7 @@
    "titulo": "Riazor y el Madrid",
    "hasta": "2027-02-28",
    "sha256": {
-    "mp4": "b9c7407f50ae780604ecb0e7d8214919a47279b893ae9aca22a6e2480c55add8",
+    "mp4": "2982d634dcb00455fcbb5ab23123dc6729c8f00d28cdc0630b1cabb8043c8935",
     "jpg": "59a67d402623e5033528120542b7968278215d89922ac4a753d6eead110c8d36",
     "txt": "930eacdceaedee336deb3b90b5417c65cb61569c1e8417b69df891a7231ffa99"
    }
@@ -142,7 +142,7 @@
    "clave": "punto",
    "titulo": "17 Ligas contra 10",
    "sha256": {
-    "mp4": "e65947f2f80c4a438ce57ff78b5b30e8c98298a20dd9e3a9a8017219273e6813",
+    "mp4": "c0aa3f625f126a7887a2d147d8f4883c402125e22a30a17a37b742c5e801a642",
     "jpg": "dca3a15f569358fa8d62c3d95fe76011242ec48f3ac829b12abe99871325227e",
     "txt": "e483c52fab206bf6d76df40011fa3185fc80e2d0b68659b9018ac7d3d58d92ca"
    }
@@ -152,7 +152,7 @@
    "titulo": "Valencia y Villarreal",
    "hasta": "2027-02-18",
    "sha256": {
-    "mp4": "e1b82ac099873a3aad1087697d9c93d2b2cfc9ccf0efe7080f0a9991bf8f6ad9",
+    "mp4": "4ab92aa1efb07131a1c2bf4742707bf4bc5d9dfc38bfc8839d2167df0917e8d5",
     "jpg": "68dfb4c9b2b5724bd2cd6fd443888d4b4fe098127e89ba511ff74a612bfc70e2",
     "txt": "c3022dee172a12c6f62593a69872ca9c6354a2740458e9b2593d260eca23f1b4"
    }
@@ -161,7 +161,7 @@
    "clave": "getafe",
    "titulo": "El Getafe y las faltas",
    "sha256": {
-    "mp4": "a89e2e3e1ccb973eb7472c771f74b1f47c343382c8bcf5910a96a7f09a3de19a",
+    "mp4": "1d670cd874d71282843c4b3b036768c95cdc506535b8f957988df7ac497b6d69",
     "jpg": "a80cca9e20714a5af63252bfdbeb852f420d73affca942c6ad75eae6930a32fa",
     "txt": "fa57ea0036cdf6f1908a8b0c5bf70423ac4ccf627582397464646b013221ab4c"
    }
@@ -171,7 +171,7 @@
    "titulo": "Recién ascendidos",
    "hasta": "2027-04-30",
    "sha256": {
-    "mp4": "089cb059455fd3a53a776476bb2e956434b400886635d086ba4f154821546556",
+    "mp4": "b789859f0880476a73b90d9428d8c8cc06e1edd9428f5351d557d5267ca18709",
     "jpg": "17c67c28ba67e9ecbf4c3b93c5c0f968c5fc7e77b8a109f9c4c5e21e3de5223c",
     "txt": "997616847e9d848dc533d921c6baf6d90ab00364f01950cfb31ea6fc811caa34"
    }
@@ -181,7 +181,7 @@
    "titulo": "El derbi vasco",
    "hasta": "2027-04-30",
    "sha256": {
-    "mp4": "0ee56a7687ab79a138c1967ae501f78119312f3181a1c3bf11770b502ceab3f5",
+    "mp4": "07a6a5dc2dcf15164492ba671038f55dc7bc7e8bfe2d91c13bf040ce7a56bc59",
     "jpg": "566d34fe7732fd5263f662d29a8ed9d31008e7457c2b716ca0e26ceea39d9613",
     "txt": "9a4336f96b7291f113b32f5897001aa70500e2165792f08ee66a39bfb0e2d483"
    }
