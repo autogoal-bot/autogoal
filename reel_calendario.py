@@ -63,10 +63,12 @@ T_REVELA = 5.5                          # el equipo
 T_RIVALES = [5.7 + 0.1 * i for i in range(N_PARTIDOS)]
 T_TABLA = 7.5
 T_FIN = 12.5
-T_CAMBIO = 2.5                          # la pastilla pasa de "mandaselo" a "siguenos"
-T_PIDE = 0.45                           # tras la respuesta: a la tabla final llegan pocos
+T_PIDE = 0.45                           # tras la respuesta sale la pastilla AL_FINAL
 
 SIGUENOS = "SÍGUENOS: CADA JORNADA, QUÉ SE JUEGA TU EQUIPO"
+# Nunca pedir que compartan, comenten o guarden: Instagram no recomienda a quien
+# no te sigue los videos que lo hacen ("engagement bait"). Una pregunta abierta si vale.
+AL_FINAL = "¿Y TU EQUIPO? AL FINAL"
 SIGUENOS_PIE = "Síguenos: antes de cada jornada te contamos qué se juega tu equipo."
 
 _fuentes = {}
@@ -156,10 +158,10 @@ def rango_jornadas(equipos):
     return rangos.most_common(1)[0][0] if rangos else (None, None)
 
 
-def _de(corto):
-    """'del Barcelona', 'de la Real Sociedad'."""
-    n = _nombre_reel(corto)
-    return f"de la {n}" if n.startswith("Real Sociedad") else f"del {n}"
+def etiquetas(equipos, *otras):
+    """La linea de hashtags. Desde dic 2025 Instagram admite cinco como mucho, y concretos."""
+    todas = ["LaLiga", *otras, *(get_equipo(e)["hashtag"] for e in equipos)]
+    return " ".join(f"#{t}" for t in list(dict.fromkeys(todas))[:5])
 
 
 def marca(equipos):
@@ -176,13 +178,10 @@ def pie_de_foto(equipos):
         lineas.append(f"{i}. {_nombre_reel(e['corto'])}: rivales de media "
                       f"{_num(e['media'])}º")
     lineas += ["", f"El más duro: {_nombre_reel(dif['corto'])} ({_num(dif['media'])}º).",
-               "", f"Mándaselo a uno {_de(fac['corto'])} 😏", "", SIGUENOS_PIE, "",
+               "", "¿Cómo ves el del tuyo? Te leemos.", "", SIGUENOS_PIE, "",
                "Dificultad: puesto medio de sus 5 próximos rivales.",
                "Datos: football-data.org", ""]
-    tags = ["LaLiga", "futbol", "calendario", get_equipo(fac["full"])["hashtag"],
-            get_equipo(equipos[1]["full"])["hashtag"],
-            get_equipo(dif["full"])["hashtag"], "LaLigaFantasy"]
-    lineas.append(" ".join(f"#{t}" for t in dict.fromkeys(tags)))
+    lineas.append(etiquetas([fac["full"], equipos[1]["full"], dif["full"]], "LaLigaFantasy"))
     return "\n".join(lineas)
 
 
@@ -325,8 +324,7 @@ def _rebote(t, t0, dur=0.34):
 # -------------------------------------------------------------- escenas
 
 def _prepara(equipos):
-    s = {}
-    fac, dif = equipos[0], equipos[-1]
+    s, dif = {}, equipos[-1]
     j0, j1 = rango_jornadas(equipos)
     s["marca"] = _texto("AUTOGOAL", BEBAS, 44, NEGRO)
     s["rango"] = (f"JORNADAS {j0} A {j1}" if j0 else "PRÓXIMOS 5 PARTIDOS")
@@ -372,7 +370,7 @@ def _prepara(equipos):
         s["riv3"].append(base)
 
     s["tit4"] = _texto("LOS 20 CALENDARIOS", BEBAS, 92, NEGRO, 900)
-    s["cta"] = _pildora(f"MÁNDASELO A UNO {_de(fac['corto']).upper()}", 32)
+    s["cta"] = _pildora(AL_FINAL, 32)
     s["cta2"] = _pildora(SIGUENOS, 32)
     s["ley"] = _texto("MAYÚSCULA: EN CASA  ·  minúscula: fuera", BOLD, 26, GRIS)
     s["usuario"] = _texto("@autogoal.es", BOLD, 36, NEGRO)
@@ -485,7 +483,7 @@ def _escena4(im, s, t):
     p = _sale(t, T_TABLA, 0.25)
     _pega(im, s["tit4"], 540, 196, centro=True)
     late = 1 + 0.03 * max(0.0, 1 - abs(((t - T_TABLA) % 1.0) - 0.12) / 0.12)
-    _pega(im, s["cta2" if t - T_TABLA >= T_CAMBIO else "cta"], 540, 284, escala=late, centro=True)
+    _pega(im, s["cta2"], 540, 284, escala=late, centro=True)
     for i, f in enumerate(s["tabla"]):
         q = _sale(t, T_TABLA + 0.02 * i, 0.2)
         _pega(im, f, 40 + (1 - q) * 60, 340 + i * (FILA_H + 1), alfa=q)

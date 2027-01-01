@@ -20,12 +20,13 @@ from zoneinfo import ZoneInfo
 from PIL import Image, ImageDraw
 
 from en_juego import PUNTOS, ZONAS, Jornada, comprobar
-from equipos import con_articulo, de_equipo, get_equipo, popular
+from equipos import con_articulo, get_equipo, popular
 from reel import _breve, _nombre_reel, _rgb
 from reel_calendario import (
-    ALTO, ANCHO, BEBAS, BLANCO, BOLD, CARPETA_SALIDA, FILA_ALT, FONDO, GRIS, GRIS_CLARO,
-    NEGRO, ORO, SEMI, SIGUENOS, SIGUENOS_PIE, SS, T_CAMBIO, T_PIDE, _ajusta, _bloque, _capsula, _f,
-    _lienzo, _pega, _pildora, _rebote, _reducir, _sale, _texto, cargar_datos, codificar)
+    AL_FINAL, ALTO, ANCHO, BEBAS, BLANCO, BOLD, CARPETA_SALIDA, FILA_ALT, FONDO, GRIS, GRIS_CLARO,
+    NEGRO, ORO, SEMI, SIGUENOS, SIGUENOS_PIE, SS, T_PIDE, _ajusta, _bloque, _capsula, _f,
+    _lienzo, _pega, _pildora, _rebote, _reducir, _sale, _texto, cargar_datos, codificar,
+    etiquetas)
 
 AZUL = (58, 104, 168)               # Champions
 ROJO = (196, 62, 58)                # descenso
@@ -154,15 +155,11 @@ def pie_de_foto(jo):
     quietos = jo.inmoviles()
     if len(quietos) > 1:
         lineas += ["", f"Pase lo que pase, {_lista(quietos)} no se mueven de su puesto."]
-    lineas += ["", f"Guárdalo y compruébalo el {ultimo}.",
-               f"Y mándaselo a uno {de_equipo(p['equipos'][0])} 😏", "",
+    lineas += ["", f"El {ultimo}, la respuesta. ¿Tú qué dices?", "",
                SIGUENOS_PIE, "",
                f"{marca(jo)} mejor y peor puesto posible de los 20 equipos.",
                "Datos: football-data.org", ""]
-    tags = ["LaLiga", "futbol"] + [get_equipo(t)["hashtag"] for t in p["equipos"][:3]]
-    if len(peleas) > 1:
-        tags += [get_equipo(t)["hashtag"] for t in peleas[1]["equipos"][:2]]
-    lineas.append(" ".join(f"#{t}" for t in dict.fromkeys(tags)))
+    lineas.append(etiquetas([t for q in peleas[:2] for t in q["equipos"][:2]]))
     return "\n".join(lineas)
 
 
@@ -423,7 +420,7 @@ def _prepara(jo):
     s["segunda"] = (_prepara_lista(jo, peleas[1], T_SEGUNDA) if len(peleas) > 1
                     else _prepara_movidos(jo, T_SEGUNDA))
     s["tit4"] = _texto(f"¿Y TU EQUIPO TRAS LA J{jo.numero}?", BEBAS, 104, NEGRO, 920)
-    s["cta"] = _pildora(f"MÁNDASELO A UNO {de_equipo(p['equipos'][0]).upper()}", 32)
+    s["cta"] = _pildora(AL_FINAL, 32)
     s["cta2"] = _pildora(SIGUENOS, 32)
     s["tabla"] = [_fila_tabla(jo, i, t) for i, t in enumerate(jo.equipos)]
     s["eje"] = [(_texto("CHAMPIONS", BOLD, 20, AZUL), 40 + X0 + 2 * HUECO),
@@ -485,7 +482,7 @@ def _escena_tabla(im, s, t):
     p = _sale(t, T_TABLA, 0.25)
     _pega(im, s["tit4"], 540, 180, centro=True)
     late = 1 + 0.03 * max(0.0, 1 - abs(((t - T_TABLA) % 1.0) - 0.12) / 0.12)
-    _pega(im, s["cta2" if t - T_TABLA >= T_CAMBIO else "cta"], 540, 276, escala=late, centro=True)
+    _pega(im, s["cta2"], 540, 276, escala=late, centro=True)
     for pieza, x in s["eje"]:
         _pega(im, pieza, x, 332, alfa=p, centro=True)
     for i, f in enumerate(s["tabla"]):
