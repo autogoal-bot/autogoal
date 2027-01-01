@@ -1,0 +1,28 @@
+name: Fechas de las claves (solo lectura)
+on:
+  push:
+    branches: [prueba-relevo]
+permissions:
+  contents: read
+jobs:
+  mirar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Preguntar a Meta hasta cuando valen
+        env:
+          PAGE_ACCESS_TOKEN: ${{ secrets.PAGE_ACCESS_TOKEN }}
+          INSIGHTS_TOKEN: ${{ secrets.INSIGHTS_TOKEN }}
+        run: |
+          python3 - <<'E'
+          import os, json, urllib.request, urllib.parse, datetime as d
+          def f(x):
+              if x == 0: return 'nunca'
+              return d.datetime.fromtimestamp(x, d.timezone.utc).strftime('%Y-%m-%d %H:%M UTC') if x else '-'
+          for n in ('PAGE_ACCESS_TOKEN', 'INSIGHTS_TOKEN'):
+              t = os.environ.get(n) or ''
+              if not t: print(n, 'no esta'); continue
+              u = 'https://graph.facebook.com/v25.0/debug_token?' + urllib.parse.urlencode({'input_token': t, 'access_token': t})
+              try: i = json.load(urllib.request.urlopen(u, timeout=30)).get('data', {})
+              except Exception as e: print(n, 'error', type(e).__name__, getattr(e, 'code', '')); continue
+              print(n, '| tipo', i.get('type'), '| valida', i.get('is_valid'), '| emitida', f(i.get('issued_at')), '| caduca', f(i.get('expires_at')), '| acceso a datos hasta', f(i.get('data_access_expires_at')), '| permisos', ','.join(sorted(i.get('scopes', []))))
+          E
