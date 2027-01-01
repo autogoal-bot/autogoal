@@ -21,7 +21,7 @@ on:
         required: false
         default: ""
   push:
-    branches-ignore: [main, reel-video]
+    branches-ignore: [main, reel-video, cola, taller]
 
 permissions:
   contents: write
