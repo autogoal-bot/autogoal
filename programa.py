@@ -10,6 +10,9 @@ Decide si toca publicar un Reel ahora, y cual. Lo llama reel.yml varias veces al
   UNA_VEZ     especiales con fecha. Los lanza Claude a su hora; si no ha podido,
               salen con la primera tanda que arranque dentro de su plazo.
 
+Desde el 4 de enero de 2027 nada de lo anterior se publica solo: manda la cola de
+Reels con voz (cola.py), uno al dia.
+
 Solo entre las 10:00 y las 22:30 de Madrid. Escribe una palabra: el formato o
 'nada'. Ante cualquier duda, 'nada': un Reel de menos no pasa nada, uno con
 cuentas mal si. El motivo va por la salida de errores, para verlo en el registro.
@@ -22,6 +25,7 @@ from importlib import import_module
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import cola
 import historial
 import rachas
 from en_juego import Jornada, JornadaRara, comprobar
@@ -117,12 +121,14 @@ def main():
     try:
         from reel_calendario import cargar_datos
         registro = Path("reels.json")
-        publicados = set(json.loads(registro.read_text(encoding="utf-8-sig"))) \
-            if registro.exists() else set()
+        fichas = json.loads(registro.read_text(encoding="utf-8-sig")) if registro.exists() else {}
         ahora = datetime.now(timezone.utc)
-        formato, motivo = especial(publicados, ahora), "especial con fecha"
-        if not formato:
-            formato, motivo = decide(*cargar_datos(), publicados, ahora)
+        if ahora.astimezone(MADRID).date() >= cola.ESTRENO:
+            formato, motivo = cola.decide(fichas, ahora)
+        else:
+            formato, motivo = especial(set(fichas), ahora), "especial con fecha"
+            if not formato:
+                formato, motivo = decide(*cargar_datos(), set(fichas), ahora)
     except Exception as e:
         formato, motivo = "nada", f"no se pudo decidir: {type(e).__name__}"
     print(motivo, file=sys.stderr)

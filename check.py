@@ -101,6 +101,19 @@ def c_historial():
     return f"{len(d['partidos'])} partidos entre los 20 equipos, de {d['desde']} a {d['hasta'] + 1}"
 
 
+def c_cola():
+    """Cuantos Reels con voz quedan. Que queden pocos no es un fallo: se reponen cada semana."""
+    import cola
+    with open("reels.json", encoding="utf-8-sig") as f:
+        registro = json.load(f)
+    videos = cola.lista()
+    hoy = max(datetime.now(cola.MADRID).date(), cola.ESTRENO)
+    quedan = [v for v in videos if cola.siguiente([v], registro, hoy)]
+    if not quedan:
+        return "VACIA: hay que reponerla"
+    return f"{len(quedan)} por salir; el siguiente, {quedan[0]['titulo']}"
+
+
 def c_modulos():
     import main, story, imagen, publicar, resumen, resumen_jornada, equipos, estadios
     return "todos importan"
@@ -140,6 +153,7 @@ check("5. Modulos Python", c_modulos)
 check("6. Generacion de imagenes", c_imagen)
 check("7. Segunda fuente (ESPN)", c_respaldo)
 check("8. Historial", c_historial)
+check("9. Cola de Reels con voz", c_cola)
 
 print()
 fallos = 0
