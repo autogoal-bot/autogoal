@@ -67,6 +67,7 @@ jobs:
           PUBLICAR: ${{ inputs.publicar }}
         run: |
           TOCA="$(python programa.py)"
+          python -c "import cola,json; r=json.load(open('reels.json',encoding='utf-8-sig')); print('PRUEBA vistas', [cola.vistas(f['id']) for f in r.values()], 'seguidores', cola.seguidores()); from datetime import date; print('PRUEBA 12 ene:', cola.prueba(list(r.values())*3, date(2027,1,12)), '| 26 ene:', cola.prueba(list(r.values()), date(2027,1,26)))"
           echo "programa.py dice: $TOCA"
           case "$EVENTO" in
             schedule) PUBLICAR=SI ;;
