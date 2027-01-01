@@ -6,20 +6,22 @@ name: Reels
 #   En rama: al subir cambios a una rama de trabajo hace un ensayo.
 on:
   schedule:
-    - cron: "27 * * * *"   # GitHub se salta muchas: por eso tambien avisa el bot
+    # GitHub solo arranca cada flujo 3 o 4 veces al dia, se pida lo que se pida.
+    # Por eso avisan tambien el bot, el chequeo y las metricas al acabar.
+    - cron: "27 * * * *"
   workflow_dispatch:
     inputs:
       formato:
         description: "Que Reel (auto = el que toque hoy, si toca)"
         type: choice
-        options: [auto, en_juego, calendario, rachas, historial, goleadores_2026, puntos_2026]
+        options: [auto, autogol, en_juego, calendario, rachas, historial, goleadores_2026, puntos_2026]
         default: auto
       publicar:
         description: "Escribe SI para publicarlo. Vacio = ensayo, no publica nada"
         required: false
         default: ""
   push:
-    branches-ignore: [main, reel-video]
+    branches-ignore: [main, reel-video, cola, taller]
 
 permissions:
   contents: write
@@ -55,6 +57,7 @@ jobs:
           echo "PAGE_ACCESS_TOKEN=${{ secrets.PAGE_ACCESS_TOKEN }}" >> .env
           echo "INSTAGRAM_ACCOUNT_ID=${{ secrets.INSTAGRAM_ACCOUNT_ID }}" >> .env
           echo "IMGBB_API_KEY=${{ secrets.IMGBB_API_KEY }}" >> .env
+          echo "INSIGHTS_TOKEN=${{ secrets.INSIGHTS_TOKEN }}" >> .env
 
       - name: Decidir que toca
         id: decide
@@ -67,7 +70,7 @@ jobs:
           echo "programa.py dice: $TOCA"
           case "$EVENTO" in
             schedule) PUBLICAR=SI ;;
-            push)     FORMATO=en_juego; PUBLICAR= ;;
+            push)     FORMATO=autogol; PUBLICAR= ;;
           esac
           if [ "$FORMATO" = "auto" ]; then FORMATO="$TOCA"; fi
           if [ "$PUBLICAR" != "SI" ]; then PUBLICAR=no; fi
@@ -84,6 +87,7 @@ jobs:
           python "reel_$F.py"
           cd videos_generados
           for x in mp4 txt marca; do mv "reel_$F.$x" "reel.$x"; done
+          if [ -f "reel_$F.jpg" ]; then mv "reel_$F.jpg" reel.jpg; fi
 
       - name: Guardar una copia para revisarlo
         if: steps.decide.outputs.formato != 'nada'
@@ -101,25 +105,34 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           D="$(mktemp -d)"
-          cp videos_generados/reel.mp4 "$D/reel.mp4"
+          cp videos_generados/reel.mp4 "$D/"
+          if [ -f videos_generados/reel.jpg ]; then cp videos_generados/reel.jpg "$D/"; fi
           cd "$D"
           git init -q -b reel-video
           git config user.name "autogoal-bot"
           git config user.email "bot@autogoal.es"
-          git add reel.mp4
+          git add .
           git commit -qm "Video del Reel, para que Instagram lo recoja"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" reel-video
           URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/$(git rev-parse HEAD)/reel.mp4"
           curl -sSf --retry 6 --retry-all-errors -o /dev/null "$URL"
           echo "URL_VIDEO=$URL" >> "$GITHUB_ENV"
+          if [ -f reel.jpg ]; then
+            curl -sSf --retry 6 --retry-all-errors -o /dev/null "${URL%.mp4}.jpg"
+            echo "URL_PORTADA=${URL%.mp4}.jpg" >> "$GITHUB_ENV"
+          fi
 
       - name: Pasarselo a Instagram (ensayo salvo que toque publicar)
         if: steps.decide.outputs.formato != 'nada'
         env:
           PUBLICAR: ${{ steps.decide.outputs.publicar }}
+          F: ${{ steps.decide.outputs.formato }}
         run: |
           MARCA="$(cat videos_generados/reel.marca)"
-          if [ "$PUBLICAR" = "SI" ]; then EXTRA="--publicar"; else EXTRA=""; fi
+          EXTRA=""
+          if [ "$PUBLICAR" = "SI" ]; then EXTRA="--publicar"; fi
+          if [ "$F" = "autogol" ]; then EXTRA="$EXTRA --ia"; fi
+          if [ -n "$URL_PORTADA" ]; then EXTRA="$EXTRA --portada $URL_PORTADA"; fi
           python publicar_reel.py "$URL_VIDEO" \
             --pie videos_generados/reel.txt --marca "$MARCA" $EXTRA
 

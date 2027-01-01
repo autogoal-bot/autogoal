@@ -108,8 +108,8 @@ jobs:
             if [ "$RESULTADO" != "success" ] && [ "$ACABO" = "si" ]; then sleep 600; fi
             lanza bot.yml --ref main
             echo "Siguiente tanda en cola."
-            # De paso avisa a los Reels: el cron de GitHub no es de fiar.
-            lanza reel.yml --ref main -f formato=auto -f publicar=SI || echo "Los Reels no han respondido."
           else
             echo "Sin partidos cerca: el bot descansa hasta el proximo cron."
           fi
+          # De paso avisa a los Reels, haya futbol o no: el cron de GitHub no es de fiar.
+          lanza reel.yml --ref main -f formato=auto -f publicar=SI || echo "Los Reels no han respondido."

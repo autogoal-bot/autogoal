@@ -39,3 +39,17 @@ jobs:
           path: datos/partidos.json
       - name: Ejecutar el chequeo
         run: python check.py
+
+  # Sale todas las tardes a la misma hora, asi que es el aviso mas fiable que
+  # tienen los Reels: programa.py decide si queda algo por publicar hoy.
+  avisa-a-los-reels:
+    needs: chequeo
+    if: ${{ always() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Avisar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run reel.yml -R "$GITHUB_REPOSITORY" --ref main -f formato=auto -f publicar=SI

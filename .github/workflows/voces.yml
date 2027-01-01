@@ -1,0 +1,62 @@
+name: Voces del taller
+
+# Locuta guiones de taller/historias.py con la voz 1, cada uno en su maquina.
+# No publica nada ni usa ninguna clave: deja los audios como artefactos 7 dias.
+# Se lanza sobre la rama donde esten los guiones nuevos:
+#   gh workflow run voces.yml --ref taller -f claves="lunes derbi:8"
+on:
+  workflow_dispatch:
+    inputs:
+      claves:
+        description: "Claves separadas por espacios. Con semilla: derbi:8"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  lista:
+    runs-on: ubuntu-latest
+    outputs:
+      claves: ${{ steps.c.outputs.claves }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        env:
+          CLAVES: ${{ inputs.claves }}
+        run: |
+          echo "claves=$(echo $CLAVES | tr ' ' '\n' | jq -Rnc '[inputs | select(length > 0)]')" >> "$GITHUB_OUTPUT"
+
+  voz:
+    needs: lista
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 12      # el bot tiene que encontrar sitio siempre
+      matrix:
+        clave: ${{ fromJSON(needs.lista.outputs.claves) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar
+        run: |
+          sudo apt-get install -y -qq sox >/dev/null 2>&1 || true
+          pip install -q uv
+          uv pip install -q --system --index-strategy unsafe-best-match --extra-index-url https://download.pytorch.org/whl/cpu "torch==2.8.0+cpu" "torchaudio==2.8.0+cpu" qwen-tts soundfile
+      - name: Locutar
+        env:
+          CLAVE: ${{ matrix.clave }}
+          HF_HUB_DISABLE_XET: "1"
+        run: |
+          # A veces una maquina se queda colgada (5 de 18 el 1 de enero): se corta y se repite.
+          for i in 1 2 3; do timeout 540 python taller/locuta.py "$CLAVE" && break; echo "Intento $i colgado o fallido."; done
+          test -f "taller/voces/${CLAVE%%:*}.wav"
+          echo "NOMBRE=${CLAVE//:/-}" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voz-${{ env.NOMBRE }}
+          path: taller/voces/*.wav
+          retention-days: 7

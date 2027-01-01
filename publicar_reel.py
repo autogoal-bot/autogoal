@@ -56,11 +56,13 @@ def _json(r, que):
     return d
 
 
-def crear_contenedor(url, pie):
+def crear_contenedor(url, pie, portada=None, ia=False):
+    datos = {"media_type": "REELS", "video_url": url, "caption": pie, "share_to_feed": "true"}
+    datos.update({"cover_url": portada} if portada else {"thumb_offset": PORTADA_MS})
+    if ia:      # la voz es sintetica: Instagram obliga a decirlo y, si no, no recomienda el video
+        datos["is_ai_generated"] = "true"
     r = requests.post(f"{API}/{INSTAGRAM_ACCOUNT_ID}/media", data={
-        "media_type": "REELS", "video_url": url, "caption": pie,
-        "share_to_feed": "true", "thumb_offset": PORTADA_MS,
-        "access_token": PAGE_ACCESS_TOKEN}, timeout=60)
+        **datos, "access_token": PAGE_ACCESS_TOKEN}, timeout=60)
     return _json(r, "No se pudo crear el contenedor")["id"]
 
 
@@ -81,12 +83,12 @@ def esperar(contenedor):
         time.sleep(ESPERA_PASO_SEG)
 
 
-def preparar(url, pie):
+def preparar(url, pie, portada=None, ia=False):
     """Deja el video recogido y procesado, listo para publicar. Devuelve el contenedor."""
     for n in range(1, INTENTOS + 1):
         try:
             print(f"[1/3] Creando contenedor (intento {n} de {INTENTOS})...")
-            contenedor = crear_contenedor(url, pie)
+            contenedor = crear_contenedor(url, pie, portada, ia)
             print("[2/3] Esperando a que Instagram lo recoja...")
             esperar(contenedor)
             return contenedor
@@ -136,6 +138,8 @@ def main():
     ap.add_argument("url", help="direccion publica del MP4")
     ap.add_argument("--pie", required=True, help="archivo de texto con el pie de foto")
     ap.add_argument("--marca", required=True, help="texto del pie que identifica este Reel")
+    ap.add_argument("--portada", help="direccion publica de la imagen de portada")
+    ap.add_argument("--ia", action="store_true", help="marcarlo como hecho con IA")
     ap.add_argument("--publicar", action="store_true")
     a = ap.parse_args()
 
@@ -150,7 +154,7 @@ def main():
             anotar(a.marca, previo)     # salio, pero el registro no llego a guardarse
         return
 
-    contenedor = preparar(a.url, pie)
+    contenedor = preparar(a.url, pie, a.portada, a.ia)
     if not contenedor:
         sys.exit("Instagram no ha aceptado el video en ningun intento. No se publica nada.")
     if not a.publicar:
