@@ -4,7 +4,7 @@ for _k in ("FOOTBALL_DATA_TOKEN", "PAGE_ACCESS_TOKEN", "INSTAGRAM_ACCOUNT_ID", "
     os.environ.setdefault(_k, "x")
 REPO = next(r for r in (os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "/home/claude/autogoal") if os.path.exists(r + "/reel_calendario.py"))
 os.chdir(REPO); sys.path.insert(0, REPO)      # las tipografias y el sonido son los del bot
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 from reel_calendario import (ALTO, ANCHO, BEBAS, BLANCO, BOLD, FILA_ALT, FONDO, FPS, GRIS, GRIS_CLARO, NEGRO, ORO, SEMI, SS,
                              _f, _lienzo, _pega, _pildora, _rebote, _reducir, _sale, _texto)
 
@@ -47,6 +47,31 @@ def encaja(texto, fuente, size, ancho):
 
 
 def mezcla(a, b, k): return tuple(round(x * (1 - k) + y * k) for x, y in zip(a, b))
+
+
+_TIRAS = {}
+def _tira(tam, color):
+    """Las diez cifras en una columna, para que giren como en un marcador. Devuelve (imagen, ancho, alto de cada cifra)."""
+    if (tam, color) not in _TIRAS:
+        f = _f(BEBAS, tam); an = int(max(f.getlength(str(i)) for i in range(10)) * 1.04); x0, y0, x1, y1 = f.getbbox("0", anchor="ls"); cifra = y1 - y0; al = int(cifra * 1.22)
+        im = Image.new("RGBA", (an, al * 11), color + (0,)); d = ImageDraw.Draw(im)
+        for i in range(11): d.text((an / 2, al * i + (al + cifra) / 2), str(i % 10), font=f, fill=color + (255,), anchor="ms")
+        _TIRAS[tam, color] = im.filter(ImageFilter.BoxBlur((0, max(1, tam * .012)))), an, al
+    return _TIRAS[tam, color]
+
+
+def rodillo(im, n, falta, tam, color, x, y, ancho, alfa):
+    """El hueco de una cifra que aun no se ha dicho: n gira y se para justo cuando falta = 0."""
+    f = _f(BEBAS, tam); _, an, _ = _tira(tam, color); w = sum(an if c.isdigit() else f.getlength(c) for c in n)
+    if w > ancho: tam = int(tam * ancho / w); f = _f(BEBAS, tam)
+    tira, an, al = _tira(tam, color); w = sum(an if c.isdigit() else f.getlength(c) for c in n); x -= w / 2; borde = int(al * .2)
+    ma = Image.new("L", (1, al), 255); [ma.putpixel((0, q), int(255 * (q + 1) / borde)) or ma.putpixel((0, al - 1 - q), int(255 * (q + 1) / borde)) for q in range(borde)]; ma = ma.resize((an, al))
+    for j, c in enumerate(n):
+        if c.isdigit():
+            p = (int(c) + falta * (3.4 + .9 * (j % 3))) % 10; t = tira.crop((0, int(p * al), an, int(p * al) + al))
+            t.putalpha(ImageChops.multiply(t.getchannel("A"), ma).point(lambda v: int(v * alfa))); im.paste(t, (int(x), int(y - al / 2)), t); x += an
+        else:
+            g = _texto(c, BEBAS, tam, color); _pega(im, g, x + f.getlength(c) / 2, y + (al / 1.22 / 2 - g.height / 2 if c in ".," else 0), centro=True, alfa=alfa); x += f.getlength(c)
 
 
 class Escena:
@@ -102,9 +127,9 @@ class Duelo(Escena):
                 if ic > 0: d.text((xn*SS, 358*SS), l2, font=_f(BOLD, 42*SS), fill=suave, anchor="mm")
                 else: d.text((74*SS, 308*SS), l2, font=_f(BOLD, encaja(l2, BOLD, 40, libre)*SS), fill=suave, anchor="lm")
             base = _reducir(img)
-            num = _texto(n, BEBAS, encaja(n, BEBAS, 400 if ic > 0 else 470, 430 if len(n) > 1 else 300), tinta)
+            tam = encaja(n, BEBAS, 400 if ic > 0 else 470, 300 if len(n) == 1 else 360 if " " in n else 430); num = _texto(n, BEBAS, tam, tinta)
             t0, t1, tn = (self.cue(i, .2 + .6*j) for i in cc)
-            self.m.append(dict(base=base, num=num, ic=ic, t0=t0, tn=tn, xn=xn, yn=190 if ic > 0 else 274, sil=_silbato(tinta, fondo) if ic > 0 else None,
+            self.m.append(dict(base=base, num=num, n=n, tam=tam, tinta=tinta, ic=ic, t0=t0, tn=tn, xn=xn, yn=190 if ic > 0 else 274, sil=_silbato(tinta, fondo) if ic > 0 else None,
                                card=tarjeta() if ic > 0 else tarjeta(96, 134, 9, ROJA) if ic < 0 else None))
         for j, h in enumerate(self.m):
             if h["ic"] > 0:
@@ -117,6 +142,7 @@ class Duelo(Escena):
         h, y = self.m[j], self.Y[j]; _pega(im, h["base"], 0, y); todo = self.primera and u < .12
         if h["ic"] > 0 or self.primera or u >= h["tn"]:
             _pega(im, h["num"], h["xn"], y + h["yn"], centro=True, escala=_rebote(u, h["tn"], .3) if u >= h["tn"] else 1)
+        else: rodillo(im, h["n"], h["tn"] - u, h["tam"], h["tinta"], h["xn"], y + h["yn"], 440 if len(h["n"]) > 1 else 300, .24 * _sale(u, 0, .2))
         if h["ic"] > 0:
             paso = (h["fin"] - h["ini"]) / h["ic"]; x = 74
             for i in range(h["ic"]):
@@ -190,12 +216,18 @@ class Tabla(Escena):
         _pega(im, self.t, 540, 300, centro=True); _pega(im, self.p, 540, 396, centro=True)
         for i, (eq, x) in enumerate(self.f):
             if i in self.d and u >= self.d[i]: continue
+            if i in self.d and self.k.get("tapa"): _pega(im, self.cache("tapada", self._tapada), 50, 466 + 45*i); continue
             p = round(_sale(u, .02 + .014*i, .4), 2)
             _pega(im, self.cache((i, p), lambda: _fila(i+1, eq, float(x), x/self.mx, p, 45, False)), 50, 466 + 45*i)
         for i, t0 in self.d.items():
             if u >= t0:
                 eq, x = self.f[i]; g = self.cache(("g", i), lambda: _fila(i+1, eq, float(x), x/self.mx, 1, 62 if i == 0 else 54, True))
                 _pega(im, g, 540, 466 + 45*i + (12 if i == 0 else 22), centro=True, escala=.92 + .1*_sale(u, t0, .2) + .1*max(0, 1 - abs(u - t0 - .12)/.12))
+
+
+    def _tapada(self):
+        img, d = _lienzo(980, 45); d.rounded_rectangle([0, 0, 980*SS-1, 45*SS-1], radius=10*SS, fill=AMARILLA)
+        d.text((490*SS, 24*SS), "¿QUIÉN?", font=_f(BEBAS, 40*SS), fill=NEGRO, anchor="mm"); return _reducir(img)
 
 
 class Barras(Escena):
@@ -224,11 +256,17 @@ class Lista(Escena):
             d.rounded_rectangle([2*SS, 2*SS, (w-2)*SS, (h-2)*SS], radius=20*SS, fill=fondo, outline=LINEA if fondo == BLANCO else None, width=4*SS)
             s = int(h*.50); d.text((38*SS, h/2*SS), a, font=_f(BOLD, encaja(a, BOLD, s, 560)*SS), fill=tinta, anchor="lm")
             d.text(((w-38)*SS, (h/2+3)*SS), b, font=_f(BEBAS, encaja(b, BEBAS, int(h*.82), 430)*SS), fill=tinta, anchor="rm"); self.g.append(_reducir(img))
+        self.hueco = []
+        for a, b, e in self.f:
+            w, h = 950, self.h - 14; img, d = _lienzo(w, h); d.rounded_rectangle([2*SS, 2*SS, (w-2)*SS, (h-2)*SS], radius=20*SS, fill=(233, 236, 241)); s = int(h*.50)
+            d.text((38*SS, h/2*SS), a, font=_f(BOLD, encaja(a, BOLD, s, 560)*SS), fill=GRIS, anchor="lm"); d.text(((w-38)*SS, (h/2+3)*SS), "?", font=_f(BEBAS, int(h*.82)*SS), fill=GRIS, anchor="rm"); self.hueco.append(_reducir(img))
         t = self.cue(0, .2); self.ti = [(max(.05, t - .1) if k.get("v") else .05) + min(.16, max(.05, self.dur - t - .8)/n)*i for i in range(n)] if k.get("todas") else [self.cue(i, .3*i) for i in range(n)]
         self.d = k.get("d"); self.td = self.cue(0); self.tics = [(x, .8) for x in self.ti]; self.golpes = [(self.td, .7)] if self.d is not None else [] if k.get("todas") else [(x, .4) for x in self.ti]
     def dibuja(self, im, u):
         _pega(im, self.t, 540, 320, centro=True); _pega(im, self.p, 540, 430, centro=True)
+        espera = self.k.get("todas") and self.d is None and self.ti[0] > .9
         for i, g in enumerate(self.g):
+            if espera and u < self.ti[i] + .1: q = _sale(u, .05 + .05*i, .2); _pega(im, self.hueco[i], 540 + 60*(1-q), 520 + self.h*i + self.h/2, centro=True, alfa=q)
             if u < self.ti[i] or (i == self.d and u < self.td): continue
             t0 = self.td if i == self.d else self.ti[i]; p = _sale(u, t0, .2)
             _pega(im, g, 540 + 60*(1-p), 520 + self.h*i + self.h/2, centro=True, alfa=p, escala=_rebote(u, t0, .3) if i == self.d else 1)
@@ -325,7 +363,7 @@ class Autogol(Escena):
 
 class Ano(Escena):
     def prepara(self, k, _):
-        self.de, self.a = k["de"], k["a"]; n = self.de - self.a; self.s = {x: _texto(f"{2000+x}/{x+1}", BEBAS, 300, BLANCO, 860) for x in range(self.a, self.de+1)}; self.t = _texto("TEMPORADA", BEBAS, 190, NEGRO)
+        self.de, self.a = k["de"], k["a"]; n = self.de - self.a; self.s = {x: _texto(f"{2000+x}/{x+1:02d}", BEBAS, 300, BLANCO, 860) for x in range(self.a, self.de+1)}; self.t = _texto("TEMPORADA", BEBAS, 190, NEGRO)
         self.tf = max(.5, self.cue(0, .8) - .1); self.n = n; self.tics = [(self.tf/n*i, .5) for i in range(n)]; self.golpes = [(self.tf, .5)]
     def dibuja(self, im, u):
         _pega(im, self.t, 540, 572, centro=True); i = min(self.n, int(u/self.tf*self.n)); x = self.de - i; e = _rebote(u, self.tf, .25) if x == self.a else 1; bw, bh = 940*e, 350*e
@@ -343,7 +381,7 @@ class Grito(Escena):
     oscura, sub = True, False
     def prepara(self, k, _):
         self.f, t = colores(k["f"]) if k.get("f") else (NEGRO, BLANCO); self.oscura = t == BLANCO; s2 = ORO if self.f == BLANCO else t if self.f in (EQ["Villarreal"][2], EQ["Valencia"][2], EQ["Celta"][2]) else AMARILLA
-        self.a = _texto(k["a"], BEBAS, encaja(k["a"], BEBAS, 400, 940), t); self.b = _texto(k["b"], BEBAS, encaja(k["b"], BEBAS, 460, 940), s2)
+        self.a = _texto(k["a"], BEBAS, encaja(k["a"], BEBAS, 400, 880), t); self.b = _texto(k["b"], BEBAS, encaja(k["b"], BEBAS, 460, 880), s2)
         if k.get("reves"): self.b = self.b.rotate(180)
         self.tc = self.cue(0, .3); self.red = None if k.get("f") else red(color=(34, 37, 44)); tot = self.a.height + self.b.height; self.ya = 840 - tot/2 + self.a.height/2; self.yb = self.ya + self.a.height/2 + self.b.height/2 + 10
         self.golpes = [(self.tc, .5)] if self.primera else [(0, .5), (self.tc, .5)]
@@ -372,6 +410,7 @@ class Dato(Escena):
         if self.ent and u < self.tc + .05: n = str(int(self.ent*max(0, 1 - (self.tc + .05 - u)/.37))) if u > self.tc - .32 else None
         elif not self.ent and u < self.tc: n = None
         if n is None and self.primera: n = self.k["n"]
+        if n is None: rodillo(im, self.k["n"], self.tc - u, self.tam, AMARILLA if self.f == NEGRO else self.t, 540, 770 if self.i else 840, 960, (.34 if self.f != BLANCO else .2) * _sale(u, 0, .2))
         if n is not None: _pega(im, self.cache(("n", n), lambda: _texto(n, BEBAS, self.tam, AMARILLA if self.f == NEGRO else self.t)), 540, 770 if self.i else 840, centro=True, escala=_rebote(u, self.tc + .05, .3) if u >= self.tc + .05 else 1)
         if self.i: _pega(im, self.i, 540, 1180, centro=True, alfa=_sale(u, self.tc + .15, .2) if not self.primera else 1)
 

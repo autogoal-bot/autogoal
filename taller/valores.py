@@ -181,6 +181,23 @@ COMPRUEBA.update({
 })
 
 
+def _ventaja(e, hasta, tope=None):
+    """Puntos que le sacaba e al segundo antes de ese dia, y jornadas que le quedaban."""
+    t = next(p["t"] for p in P if p["f"] >= hasta); q = [p for p in de_t(t) if p["f"] < hasta]; o, pt, _ = tabla(q); j = sum(e in (p["h"], p["a"]) for p in q)
+    return pt[e] - max(pt[x] for x in o if x != e), 38 - j
+
+
+COMPRUEBA.update({k: (lambda vieja, nuevas: lambda: vieja() + nuevas())(COMPRUEBA[k], n) for k, n in {
+    "colista": lambda: [(10, _ventaja(B, dt.date(2009, 2, 21))[0]), ((B, 1, 2), next((p["h"], p["FTHG"], p["FTAG"]) for p in vs(B, "Espanol") if p["f"] == dt.date(2009, 2, 21))),
+                        (("Leganes", 2, 1), next((p["h"], p["FTHG"], p["FTAG"]) for p in vs(B, "Leganes") if p["f"] == dt.date(2018, 9, 26)))],
+    "invierno": lambda: [((8, 12), _ventaja(M, dt.date(2004, 3, 1)))],
+    "unocero": lambda: [((52, 58), (uno_cero()["Getafe"], uno_cero()["Valencia"]))],
+    "derbi": lambda: [(23, len([p for p in vs(M, A) if dt.date(2000, 1, 1) <= p["f"] <= dt.date(2013, 6, 30)]))],
+    "clasico": lambda: [(10, len(vs(B, M, lambda p: 2019 <= p["t"] <= 2023)))],
+    "riazor": lambda: [(16, len([p for p in P if p["h"] == "La Coruna" and p["a"] == M and p["f"].year < 2010]))],
+}.items()})
+
+
 def comprueba(k):
     mal = [(d, s) for d, s in COMPRUEBA[k]() if d != s]
     return mal

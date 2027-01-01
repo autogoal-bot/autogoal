@@ -150,6 +150,9 @@ class Reel:
         img = E._reducir(img); k = min(1, 960 / img.width); return img if k == 1 else img.resize((int(img.width * k), int(img.height * k)), E.Image.LANCZOS)
     def frame(self, t):
         E = self.E; a, b, e = next(x for x in reversed(self.es) if t >= x[0]); u = t - a; im = E.Image.new("RGB", (E.ANCHO, E.ALTO), E.FONDO); e.dibuja(im, u); col = E.BLANCO if e.oscura else E.NEGRO
+        if u > 0 and not isinstance(e, E.Autogol):      # todo se acerca despacio: nada se queda quieto mas de un segundo
+            z, y = (1 + min(.05, .018 * u), 840) if isinstance(e, E.Grito) else (1 + min(.035, .011 * u), 784); w, h = E.ANCHO / z, E.ALTO / z
+            im = im.resize((E.ANCHO, E.ALTO), E.Image.BICUBIC, box=((E.ANCHO - w) / 2, y - y / z, (E.ANCHO + w) / 2, y - y / z + h))
         if getattr(e, "pill", None): E._pega(im, e.pill, 540, 172, centro=True)
         elif not e.oscura: E._pega(im, self.marca[col], 540, 176, centro=True); E.ImageDraw.Draw(im).rectangle([468, 204, 612, 209], fill=E.ORO)
         E._pega(im, self.us[col], 540, 1790, centro=True)
