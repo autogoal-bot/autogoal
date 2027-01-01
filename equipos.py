@@ -95,3 +95,9 @@ def de_equipo(nombre):
     """'del Betis', 'de la Real Sociedad', 'de Osasuna'."""
     articulo, corto = popular(nombre)
     return f"del {corto}" if articulo == "el" else f"de {articulo} {corto}".replace("  ", " ")
+
+
+def a_equipo(nombre):
+    """'al Betis', 'a la Real Sociedad', 'a Osasuna'."""
+    articulo, corto = popular(nombre)
+    return f"al {corto}" if articulo == "el" else f"a {articulo} {corto}".replace("  ", " ")

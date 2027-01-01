@@ -89,6 +89,18 @@ def c_registros():
     return " | ".join(detalles)
 
 
+def c_historial():
+    """El Reel de la cuenta pendiente necesita el historial de los 20 de esta temporada."""
+    from historial import _datos
+    with open("datos/partidos.json", encoding="utf-8-sig") as f:
+        temporada = {m["homeTeam"]["name"] for m in json.load(f)}
+    d = _datos()
+    faltan = temporada - set(d["equipos"])
+    if faltan:
+        raise Exception(f"faltan {', '.join(sorted(faltan))}: pasar historial_datos.py")
+    return f"{len(d['partidos'])} partidos entre los 20 equipos, de {d['desde']} a {d['hasta'] + 1}"
+
+
 def c_modulos():
     import main, story, imagen, publicar, resumen, resumen_jornada, equipos, estadios
     return "todos importan"
@@ -127,6 +139,7 @@ check("4. Registros JSON", c_registros)
 check("5. Modulos Python", c_modulos)
 check("6. Generacion de imagenes", c_imagen)
 check("7. Segunda fuente (ESPN)", c_respaldo)
+check("8. Historial", c_historial)
 
 print()
 fallos = 0
