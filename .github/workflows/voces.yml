@@ -45,7 +45,7 @@ jobs:
         run: |
           sudo apt-get install -y -qq sox >/dev/null 2>&1 || true
           pip install -q uv
-          uv pip install -q --system --index-strategy unsafe-best-match --extra-index-url https://download.pytorch.org/whl/cpu "torch==2.8.0+cpu" "torchaudio==2.8.0+cpu" qwen-tts soundfile
+          uv pip install -q --system --index-strategy unsafe-best-match --extra-index-url https://download.pytorch.org/whl/cpu "torch==2.8.0+cpu" "torchaudio==2.8.0+cpu" qwen-tts==0.1.1 soundfile==0.14.0 librosa==1.0.1
       - name: Locutar
         env:
           CLAVE: ${{ matrix.clave }}

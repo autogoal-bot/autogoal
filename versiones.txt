@@ -1,0 +1,13 @@
+# Versiones con las que se probo todo el 1 de enero de 2027. Los flujos instalan estas
+# y no "la ultima", para que una version nueva no rompa el bot cuando no hay nadie mirando.
+# Para subirlas: cambiarlas en una rama y pasar alli el Chequeo y un ensayo de Reels.
+requests==2.34.2
+urllib3==2.8.1
+charset-normalizer==3.5.3
+idna==3.22
+python-dotenv==1.2.5
+Pillow==13.0.0
+numpy==2.4.6
+imageio==2.39.0
+imageio-ffmpeg==0.8.2
+tzdata==2026.6

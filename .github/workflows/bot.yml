@@ -39,7 +39,7 @@ jobs:
           python-version: "3.11"
 
       - name: Instalar dependencias
-        run: pip install requests python-dotenv Pillow
+        run: pip install -c versiones.txt requests python-dotenv Pillow
 
       - name: Crear archivo .env desde los secrets
         run: |
@@ -103,7 +103,7 @@ jobs:
           IMGBB_API_KEY: no-se-usa
         run: |
           lanza() { for i in 1 2 3; do gh workflow run "$@" && return 0; sleep 30; done; return 1; }
-          pip install -q requests python-dotenv || true   # sin ellas, hay_futbol.py dice "si"
+          pip install -q -c versiones.txt requests python-dotenv || true   # sin ellas, hay_futbol.py dice "si"
           if [ "$(python hay_futbol.py)" = "si" ]; then
             if [ "$RESULTADO" != "success" ] && [ "$ACABO" = "si" ]; then sleep 600; fi
             lanza bot.yml --ref main
