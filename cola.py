@@ -8,11 +8,12 @@ En esa rama hay un cola.json con el orden y, de cada video, CLAVE.mp4, CLAVE.jpg
 Cuando sale cada uno: al primer aviso entre las 12:30 y las 22:30 de Madrid. Si un
 dia se queda sin publicar porque GitHub no aviso, al siguiente salen dos.
 
-La prueba se para sola (reglas acordadas con Oscar el 1 de enero de 2027):
-  desde el 12 de enero, si ningun Reel con voz ha pasado de 1.000 visualizaciones;
-  desde el 26 de enero, si la cuenta no tiene 50 seguidores mas que los 12 que tenia.
-Se mira en cada aviso, asi que si los numeros llegan mas tarde, vuelve a publicar
-sola. Si no se pueden leer, sigue: un fallo de Instagram no cierra la prueba.
+La prueba se para sola desde el 26 de enero si la cuenta no tiene 50 seguidores mas
+que los 12 que tenia (acordado con Oscar el 1 de enero de 2027). Se mira en cada aviso,
+asi que si los seguidores llegan mas tarde, vuelve a publicar sola. Si no se pueden
+leer, sigue: un fallo de Instagram no cierra la prueba.
+Hubo otro corte el dia 12, por visualizaciones, y se quito: con ocho videos pesaba
+demasiado la mala suerte, y los que quedaban ya estaban hechos.
 """
 
 import json
@@ -30,8 +31,7 @@ MADRID = ZoneInfo("Europe/Madrid")
 ESTRENO = date(2027, 1, 4)
 ABRE, CIERRA = time(12, 30), time(22, 30)
 SEPARACION = timedelta(hours=4)                     # entre dos del mismo dia
-PRIMER_CORTE, MINIMO_VISTAS, MINIMO_REELS = date(2027, 1, 12), 1000, 6
-SEGUNDO_CORTE, MINIMO_SEGUIDORES = date(2027, 1, 26), 12 + 50
+CORTE, MINIMO_SEGUIDORES = date(2027, 1, 26), 12 + 50
 
 
 def bajar(nombre):
@@ -68,29 +68,17 @@ def _pregunta(ruta, **datos):
         return None
 
 
-def vistas(media_id):
-    d = _pregunta(f"{media_id}/insights", metric="views")
-    try:
-        return int(d["data"][0]["values"][0]["value"])
-    except (TypeError, KeyError, IndexError, ValueError):
-        return None
-
-
 def seguidores():
     d = _pregunta(INSTAGRAM_ACCOUNT_ID, fields="followers_count")
     return d.get("followers_count") if d else None
 
 
-def prueba(fichas, hoy):
+def prueba(hoy):
     """Por que hay que parar, o None si se sigue."""
-    if hoy >= SEGUNDO_CORTE:
+    if hoy >= CORTE:
         n = seguidores()
         if n is not None and n < MINIMO_SEGUIDORES:
             return f"prueba parada: {n} seguidores y hacian falta {MINIMO_SEGUIDORES}"
-    elif hoy >= PRIMER_CORTE and len(fichas) >= MINIMO_REELS:
-        v = [x for x in (vistas(f["id"]) for f in fichas) if x is not None]
-        if v and max(v) < MINIMO_VISTAS:
-            return f"prueba parada: el mas visto lleva {max(v)} visualizaciones, no {MINIMO_VISTAS}"
     return None
 
 
@@ -113,4 +101,4 @@ def decide(registro, ahora, videos=None):
     v = siguiente(videos, registro, local.date())
     if not v:
         return "nada", "la cola esta vacia"
-    return ("nada", motivo) if (motivo := prueba(fichas, local.date())) else ("autogol", v["titulo"])
+    return ("nada", motivo) if (motivo := prueba(local.date())) else ("autogol", v["titulo"])

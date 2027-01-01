@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Instalar dependencias
-        run: pip install requests python-dotenv Pillow
+        run: pip install -c versiones.txt requests python-dotenv Pillow
       - name: Crear archivo .env desde los secrets
         run: |
           echo "FOOTBALL_DATA_TOKEN=${{ secrets.FOOTBALL_DATA_TOKEN }}" >> .env
