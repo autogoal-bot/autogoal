@@ -21,13 +21,14 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from en_juego import comprobar, proxima_jornada
-from equipos import con_articulo, de_equipo, get_equipo, popular
+from equipos import con_articulo, get_equipo, popular
 from rachas import elegir, forma, historial, llamativas, marca
 from reel import _rgb
 from reel_calendario import (
-    ALTO, ANCHO, BEBAS, BLANCO, BOLD, CARPETA_SALIDA, FILA_ALT, FONDO, GRIS, GRIS_CLARO, NEGRO,
-    ORO, ROJO, SEMI, SIGUENOS, SIGUENOS_PIE, SS, T_CAMBIO, T_PIDE, VERDE, _ajusta, _bloque, _f, _lienzo,
-    _pega, _pildora, _rebote, _reducir, _sale, _texto, cargar_datos, codificar)
+    AL_FINAL, ALTO, ANCHO, BEBAS, BLANCO, BOLD, CARPETA_SALIDA, FILA_ALT, FONDO, GRIS, GRIS_CLARO, NEGRO,
+    ORO, ROJO, SEMI, SIGUENOS, SIGUENOS_PIE, SS, T_PIDE, VERDE, _ajusta, _bloque, _f, _lienzo,
+    _pega, _pildora, _rebote, _reducir, _sale, _texto, cargar_datos, codificar,
+    etiquetas)
 
 T_CUENTA = 1.25                     # se acaba el gancho
 FILA_H = 57
@@ -78,10 +79,9 @@ def pie_de_foto(r, otras, jornada):
     if otras:
         lineas.append("Otras rachas en LaLiga:")
         lineas += [f"· {popular(o.equipo)[1]}: {frase(o)}" for o in otras[:4]] + [""]
-    lineas += ["¿Cómo llega el tuyo? Te leemos.", f"Y mándaselo a uno {de_equipo(r.equipo)} 😏", "",
+    lineas += ["¿Cómo llega el tuyo? Te leemos.", "",
                SIGUENOS_PIE, "", f"{marca(r, jornada)}.", "Datos: football-data.org", ""]
-    tags = ["LaLiga", "futbol"] + [get_equipo(x.equipo)["hashtag"] for x in [r] + otras[:3]]
-    return "\n".join(lineas + [" ".join(f"#{t}" for t in dict.fromkeys(tags))])
+    return "\n".join(lineas + [etiquetas([x.equipo for x in [r] + otras])])
 
 
 # ------------------------------------------------------------------ piezas
@@ -191,7 +191,7 @@ def _prepara(r, tabla_forma, jornada):
     s["cuenta"] = [_contador(i, r.tipo) for i in range(1, n)] + [_contador(n, r.tipo, True)]
     s["detalle"] = _texto(detalle(r).upper(), BOLD, 30, GRIS, 960)
     s["tit"] = _texto("¿CÓMO LLEGA EL TUYO?", BEBAS, 118, NEGRO, 930)
-    s["cta"] = _pildora(f"MÁNDASELO A UNO {de_equipo(r.equipo).upper()}", 32)
+    s["cta"] = _pildora(AL_FINAL, 32)
     s["cta2"] = _pildora(SIGUENOS, 32)
     s["cab"] = [(_texto("ÚLTIMOS 5 PARTIDOS", BOLD, 22, GRIS), 654), (_texto("PTS", BOLD, 22, GRIS), 918)]
     s["filas"] = [_fila(i, *f) for i, f in enumerate(tabla_forma)]
@@ -229,7 +229,7 @@ def _escena_tabla(im, s, t):
     t -= s["t_tabla"]
     _pega(im, s["tit"], 540, 180, centro=True)
     late = 1 + 0.03 * max(0.0, 1 - abs((t % 1.0) - 0.12) / 0.12)
-    _pega(im, s["cta2" if t >= T_CAMBIO else "cta"], 540, 272, escala=late, centro=True)
+    _pega(im, s["cta2"], 540, 272, escala=late, centro=True)
     for pieza, x in s["cab"]:
         _pega(im, pieza, x, 332, centro=True)
     for i, f in enumerate(s["filas"]):
