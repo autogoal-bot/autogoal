@@ -1,0 +1,23 @@
+{
+ "videos": [
+  {
+   "clave": "amarillas",
+   "titulo": "Faltas por amarilla: Madrid y Barça",
+   "hasta": "2027-01-10",
+   "sha256": {
+    "mp4": "49b949df165988a75c570663403da1db6895437be29a512a0e762a07e6893dd6",
+    "jpg": "6b837ae1fe051fa1c761aa93d235f4719cb6d78bb51fff1bf8c87a3575e16f6c",
+    "txt": "06e2ce6368b320f26b5d7c5e67cd0990ad6f787882603a16efa9607046858e3a"
+   }
+  },
+  {
+   "clave": "publico",
+   "titulo": "¿Barren los árbitros para casa?",
+   "sha256": {
+    "mp4": "d50f3d0a20798ab4c56c1ad189f9818ee2f60a7f2b1550baf0363f50d94721ad",
+    "jpg": "c3929c2481ad6658b4c36c2b9738ed1b04ba2ed453fc089b361078ab93643223",
+    "txt": "ddd86924dce2f3fbf1a0db3aa098935463b128eec51cd90e36b23c6814d63b88"
+   }
+  }
+ ]
+}
